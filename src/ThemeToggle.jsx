@@ -27,7 +27,7 @@ export default function ThemeToggle() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#151515' : '#ffffff'
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#ffffff'
   }, [dark])
 
   function toggle() {

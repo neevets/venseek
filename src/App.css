@@ -56,7 +56,8 @@
   text-align: left;
   font-size: 12px;
 }
-.chat-list button:hover:not(:disabled), .file-list button:hover { background: var(--active); }
+.chat-list button:hover:not(:disabled) span { text-decoration: underline; text-underline-offset: 3px; }
+.file-list button:hover { background: var(--active); }
 .chat-list [aria-current="page"], .file-list [aria-pressed="true"] { background: var(--active); color: var(--accent); }
 .chat-list svg, .file-list svg, .search svg { flex: none; }
 .chat-list span, .file-list span, .file-preview h3, .session-title h1 {
@@ -83,19 +84,19 @@ main, .content { flex: 1; }
   align-items: center;
   gap: 7px;
   padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--signal) 24%, var(--line));
+  border: 1px solid var(--line);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--signal) 7%, var(--canvas));
-  color: var(--signal);
+  background: transparent;
+  color: var(--ink);
   white-space: nowrap;
   font-size: 12px;
   font-weight: 550;
 }
-.connection-button:hover { border-color: var(--signal); }
+.connection-button:hover { border-color: var(--ink); }
 .connection-button[data-status="idle"], .connection-button[data-status="error"],
 .connection-button[data-status="empty"] { --signal: var(--danger); }
 .connection-button[data-status="ready"] { --signal: var(--amber); }
-.status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+.status-dot { width: 7px; height: 7px; flex: none; color: var(--signal); border-radius: 50%; background: currentColor; }
 [data-status="loading"] .status-dot { border: 1px solid currentColor; background: transparent; }
 
 .icon-button:hover:not(:disabled), .suggestions button:hover, .code-toolbar button:hover {
@@ -188,22 +189,47 @@ main, .content { flex: 1; }
 .selector select { appearance: none; width: 100%; min-width: 0; padding: 7px 23px 7px 7px; color: inherit; border: 0; background: transparent; font-size: 12px; cursor: pointer; text-overflow: ellipsis; }
 .selector svg { position: absolute; right: 6px; color: var(--muted); pointer-events: none; }
 .provider-switch {
-  display: inline-flex;
+  --inset: 3px;
+  --slide: 0%;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
   flex: none;
-  padding: 3px;
+  padding: var(--inset);
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--panel);
+}
+.provider-switch::before {
+  content: "";
+  position: absolute;
+  inset: var(--inset) auto var(--inset) var(--inset);
+  width: calc(50% - var(--inset));
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px #00000014;
+  transform: translateX(var(--slide));
+  pointer-events: none;
+}
+.provider-switch:has([data-provider="venice"] input:checked) { --slide: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .provider-switch::before { transition: transform 160ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .provider-switch:not(:has(input:disabled, input:focus-visible)):has([data-provider="deepseek"]:hover) { --slide: 0%; }
+  .provider-switch:not(:has(input:disabled, input:focus-visible)):has([data-provider="venice"]:hover) { --slide: 100%; }
 }
 .provider-switch label {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 5px 8px;
-  border: 1px solid transparent;
+  padding: 6px 9px;
   border-radius: 6px;
-  color: var(--ink);
+  color: var(--muted);
   white-space: nowrap;
   font-size: 12px;
   font-weight: 500;
@@ -215,17 +241,13 @@ main, .content { flex: 1; }
   block-size: 1px;
   clip-path: inset(50%);
 }
-.provider-switch label[data-provider="deepseek"] { color: var(--deepseek); }
-.provider-switch label:has(input:checked) {
-  background: var(--surface);
-  border-color: var(--line);
-  box-shadow: 0 1px 3px #00000014;
-}
-.provider-switch label:hover:not(:has(input:disabled, input:checked)) { background: var(--active); }
+.provider-switch label:has(input:checked) { color: var(--accent); }
+.provider-switch [data-provider="deepseek"]:has(input:checked) { color: var(--deepseek); }
 .provider-switch label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .provider-switch label:has(input:disabled) { cursor: default; opacity: .6; }
-.provider-mark { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-[data-provider="venice"] .provider-mark { background: #000; border: 1px solid var(--venice-outline); }
+.provider-mark { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.provider-switch input:checked + .provider-mark { background: currentColor; }
+.provider-switch [data-provider="venice"] input:checked + .provider-mark { background: #000; border-color: var(--venice-outline); }
 .send { display: grid; place-items: center; margin-left: auto; width: 32px; height: 32px; flex: none; border: 0; border-radius: 8px; background: var(--accent); color: var(--inverse-ink); }
 .send:disabled { background: var(--active); color: var(--muted); opacity: 1; }
 .file-notice, .error { margin: 6px 2px 0; }

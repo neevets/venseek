@@ -24,13 +24,13 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #151515;
-  --surface: #202020;
-  --panel: #1b1b1b;
-  --inspector: #191919;
+  --canvas: #000;
+  --surface: #111;
+  --panel: #0a0a0a;
+  --inspector: #060606;
   --line: #343434;
   --border-strong: #4a4a4a;
-  --active: #2e2e2e;
+  --active: #202020;
   --ink: #ededed;
   --muted: #ababab;
   --accent: #f4f4f4;
