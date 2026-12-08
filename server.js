@@ -56,7 +56,15 @@ app.get('/api/:provider/models', async (req, res) => {
   const client = providerClient(req, res)
   if (!client) return
   try {
-    const models = await client.models.list(req.params.provider === 'venice' ? { type: 'text' } : undefined)
+    const venice = req.params.provider === 'venice'
+    if (venice) {
+      // Venice exposes its model catalog publicly. This endpoint checks the key itself.
+      const limits = await client.get('/api_keys/rate_limits')
+      if (!limits.data?.accessPermitted) {
+        return res.status(403).json({ error: 'This Venice AI key does not have inference access.' })
+      }
+    }
+    const models = await client.models.list(venice ? { type: 'text' } : undefined)
     res.json(models.data.map(({ id }) => id).sort())
   } catch (error) {
     providerError(res, error)

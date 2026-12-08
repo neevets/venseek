@@ -1,10 +1,18 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Settings2, Square, X } from 'lucide-react'
+import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, X } from 'lucide-react'
+import ThemeToggle from './ThemeToggle.jsx'
 import './App.css'
 
 const ResponseMarkdown = lazy(() => import('./ResponseMarkdown.jsx'))
 const empty = []
 const providers = { deepseek: 'DeepSeek', venice: 'Venice AI' }
+const connectionLabels = {
+  idle: 'Connect provider',
+  loading: 'Checking…',
+  ready: 'Connected',
+  empty: 'No models',
+  error: 'Connection issue',
+}
 const suggestions = [
   { icon: CodeXml, title: 'Explain code', prompt: 'Explain how the attached code works and highlight its key parts.' },
   { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue. The expected behavior is: ' },
@@ -18,7 +26,9 @@ async function api(url, key, options = {}) {
   })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || 'The request could not be completed.')
+    const failure = new Error(data.error || 'The request could not be completed.')
+    failure.status = response.status
+    throw failure
   }
   return response
 }
@@ -28,7 +38,7 @@ function App({ initialSession }) {
   const [active, setActive] = useState(initialSession?.id ?? null)
   const [provider, setProvider] = useState(initialSession?.messages.at(-1)?.provider ?? 'deepseek')
   const [keys, setKeys] = useState({})
-  const [configured, setConfigured] = useState({})
+  const [configured, setConfigured] = useState(null)
   const [catalog, setCatalog] = useState(null)
   const [selectedModels, setSelectedModels] = useState({})
   const [settings, setSettings] = useState(false)
@@ -56,15 +66,27 @@ function App({ initialSession }) {
   const visibleChats = chats.filter(chat => chat.messages.length && chat.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   const previewFile = files.includes(selectedFile) ? selectedFile : files[0]
   const key = keys[provider]
-  const connected = Boolean(key || configured[provider])
+  const connected = Boolean(key || configured?.[provider])
   const currentCatalog = catalog?.provider === provider && catalog.key === key && catalog.refresh === refresh ? catalog : null
   const models = currentCatalog?.models ?? empty
-  const modelStatus = connected ? currentCatalog?.status ?? 'loading' : 'idle'
+  let modelStatus = 'idle'
+  if (connected) modelStatus = currentCatalog?.status ?? 'loading'
+  else if (!configured) modelStatus = 'loading'
+  else if (configured.error) modelStatus = 'error'
+  const connectionDetail = currentCatalog?.detail || (!key && configured?.error) ||
+    ({ idle: 'API key missing', loading: 'Verifying connection', ready: 'Connection verified', empty: 'No text models available' })[modelStatus]
+
   const model = models.includes(selectedModels[provider]) ? selectedModels[provider] : models[0] || ''
 
   useEffect(() => {
-    api('/api/providers').then(r => r.json()).then(setConfigured).catch(() => {})
-  }, [])
+    const controller = new AbortController()
+    api('/api/providers', null, { signal: controller.signal }).then(r => r.json()).then(data => {
+      if (!controller.signal.aborted) setConfigured(data)
+    }).catch(() => {
+      if (!controller.signal.aborted) setConfigured({ error: 'Could not load provider settings.' })
+    })
+    return () => controller.abort()
+  }, [refresh])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -77,7 +99,7 @@ function App({ initialSession }) {
             setCatalog({ provider, key, refresh, models: list, status: list.length ? 'ready' : 'empty' })
           }
         } catch (failure) {
-          if (!controller.signal.aborted) setCatalog({ provider, key, refresh, status: failure.message })
+          if (!controller.signal.aborted) setCatalog({ provider, key, refresh, status: 'error', detail: failure.message })
         }
       }, 350)
       return () => { clearTimeout(timer); controller.abort() }
@@ -202,6 +224,9 @@ function App({ initialSession }) {
     } catch (failure) {
       update(reply ? [...history, { ...snapshot.at(-1), content: reply }] : history)
       if (!controller.signal.aborted) {
+        if ([401, 402, 403].includes(failure.status)) {
+          setCatalog({ provider, key, refresh, status: 'error', detail: failure.message })
+        }
         setError(failure.message)
         if (!reply) {
           update(messages)
@@ -237,8 +262,12 @@ function App({ initialSession }) {
             if (window.innerWidth <= 760) setInspector(false)
           }}><PanelLeft size={17} /></button>
           <div className="session-title"><h1>{session?.title || 'New session'}</h1></div>
-          <button className="top-settings" onClick={() => setSettings(true)}>
-            <Settings2 size={14} />{modelStatus === 'ready' ? 'Provider settings' : 'Connect provider'}
+          <ThemeToggle />
+          <button className="connection-button" data-status={modelStatus} onClick={() => setSettings(true)}
+            aria-label={providers[provider] + ': ' + connectionLabels[modelStatus]}
+            title={providers[provider] + ' · ' + connectionDetail} aria-haspopup="dialog">
+            <span className="status-dot" aria-hidden="true" />
+            <span aria-live="polite">{connectionLabels[modelStatus]}</span>
           </button>
           <button className="icon-button" aria-label="Toggle context panel" title="Toggle context panel" aria-expanded={inspector} aria-controls="context-panel" onClick={() => {
             setInspector(!inspector)
@@ -267,7 +296,13 @@ function App({ initialSession }) {
                   void attach(picked)
                 }} />
                 <button className="icon-button attach" type="button" disabled={sessionLocked} aria-label="Attach files" title="Attach files" onClick={() => fileRef.current.click()}><Paperclip size={16} /></button>
-                <label className="selector provider"><span className="provider-dot" /><select aria-label="Provider" value={provider} disabled={busy} onChange={event => { setProvider(event.target.value); setError('') }}><option value="deepseek">DeepSeek</option><option value="venice">Venice AI</option></select><ChevronDown size={13} /></label>
+                <div className="provider-switch" role="radiogroup" aria-label="Provider">
+                  {Object.entries(providers).map(([id, name]) => <label key={id} data-provider={id}>
+                    <input type="radio" name="chat-provider" value={id} checked={provider === id} disabled={busy}
+                      onChange={() => { setProvider(id); setError('') }} />
+                    <span className="provider-mark" aria-hidden="true" />{name}
+                  </label>)}
+                </div>
                 {connected && <label className="selector model"><select aria-label="Model" value={model} disabled={busy || !models.length} onChange={event => setSelectedModels({ ...selectedModels, [provider]: event.target.value })}>{models.length ? models.map(name => <option key={name}>{name}</option>) : <option value="">{modelStatus === 'loading' ? 'Loading models…' : 'No models available'}</option>}</select><ChevronDown size={13} /></label>}
                 {busy ? <button className="send" type="button" aria-label="Stop response" onClick={() => request.current?.abort()}><Square size={15} /></button> : <button className="send" type="submit" disabled={!draft.trim() || readingFiles} aria-label="Send message"><ArrowUp size={19} /></button>}
               </div>
@@ -319,9 +354,9 @@ function App({ initialSession }) {
       </aside>}
       <dialog aria-labelledby="provider-heading" ref={dialogRef} onClose={() => setSettings(false)}>
         <div className="modal-heading"><h2 id="provider-heading">Provider settings</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={20} /></button></div>
-        <p>Enter an API key to load available models. Keys entered here are cleared on reload.</p>
-        {Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured[id] && <small><Check size={13} /> Configured on server</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
-        <p className="connection-status" aria-live="polite">{providers[provider]} · {({ ready: 'Connected', idle: 'Add an API key', loading: 'Loading models…', empty: 'No text models available' })[modelStatus] || modelStatus}</p>
+        {Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured?.[id] && <small><Check size={13} /> Configured on server</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
+        {(modelStatus === 'error' || modelStatus === 'empty') &&
+          <p className="error" role="alert">{providers[provider]} · {connectionDetail}</p>}
         <div className="modal-actions"><button onClick={() => setRefresh(refresh + 1)}>Reconnect</button><button className="primary" onClick={() => setSettings(false)}>Done</button></div>
       </dialog>
     </div>
