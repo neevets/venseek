@@ -18,27 +18,11 @@
   border-right: 1px solid var(--line);
   background: var(--panel);
 }
-.brand, .top, .inspector-header {
+.top, .inspector-header {
   display: flex;
   align-items: center;
   height: var(--header-height);
   flex: none;
-}
-.brand {
-  gap: 10px;
-  padding-inline: 18px;
-  font-size: 13px;
-  font-weight: 690;
-  letter-spacing: .035em;
-}
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border-radius: 7px;
-  color: white;
-  background: var(--accent);
 }
 .new-session, .modal-actions button {
   display: flex;

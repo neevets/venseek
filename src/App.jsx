@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Settings2, Square, Terminal, X } from 'lucide-react'
+import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Settings2, Square, X } from 'lucide-react'
 import './App.css'
 
 const ResponseMarkdown = lazy(() => import('./ResponseMarkdown.jsx'))
@@ -23,10 +23,10 @@ async function api(url, key, options = {}) {
   return response
 }
 
-function App() {
-  const [chats, setChats] = useState([])
-  const [active, setActive] = useState(null)
-  const [provider, setProvider] = useState('deepseek')
+function App({ initialSession }) {
+  const [chats, setChats] = useState(() => initialSession ? [initialSession] : [])
+  const [active, setActive] = useState(initialSession?.id ?? null)
+  const [provider, setProvider] = useState(initialSession?.messages.at(-1)?.provider ?? 'deepseek')
   const [keys, setKeys] = useState({})
   const [configured, setConfigured] = useState({})
   const [catalog, setCatalog] = useState(null)
@@ -91,8 +91,12 @@ function App() {
   }, [settings])
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [messages])
+    if (messages === initialSession?.messages) {
+      endRef.current?.parentElement?.scrollTo({ top: 0 })
+    } else {
+      endRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [messages, initialSession])
 
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1001px)')
@@ -213,7 +217,6 @@ function App() {
   return (
     <div className="shell">
       {sidebar && <aside className="sidebar" aria-label="Session navigation" id="sessions-panel">
-        <div className="brand"><span className="brand-mark"><Terminal size={18} /></span>VNC DPS</div>
         <button className="new-session" disabled={sessionLocked} onClick={() => navigate(null)}><Plus size={16} />New session</button>
         <h2 className="section-title">Recent sessions</h2>
         {chats.some(chat => chat.messages.length) && <label className="search">
