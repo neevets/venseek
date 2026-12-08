@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, X } from 'lucide-react'
 import { getConfiguredProviders, getModels, streamReply } from '#chat-service'
+import { loadKeys, saveKeys } from './keyStore.js'
 import ThemeToggle from './ThemeToggle.jsx'
 import './App.css'
 
@@ -63,6 +64,7 @@ export default function App() {
   const [active, setActive] = useState<string | null>(null)
   const [provider, setProvider] = useState<Provider>('deepseek')
   const [keys, setKeys] = useState<Partial<Record<Provider, string>>>({})
+  const [keysReady, setKeysReady] = useState(false)
   const [configured, setConfigured] = useState<ConfiguredState | null>(null)
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null)
   const [selectedModels, setSelectedModels] = useState<Partial<Record<Provider, string>>>({})
@@ -102,6 +104,18 @@ export default function App() {
     ({ idle: 'API key missing', loading: 'Verifying connection', ready: 'Connection verified', empty: 'No text models available' })[modelStatus]
 
   const model = models.includes(selectedModels[provider] ?? '') ? selectedModels[provider]! : models[0] ?? ''
+
+  useEffect(() => {
+    loadKeys().then(stored => {
+      setKeys(stored as Partial<Record<Provider, string>>)
+      setKeysReady(true)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!keysReady) return
+    void saveKeys(keys as Record<string, string>)
+  }, [keys, keysReady])
 
   useEffect(() => {
     const controller = new AbortController()

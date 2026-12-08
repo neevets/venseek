@@ -8,6 +8,13 @@ const providers: Record<string, string> = {
 }
 
 app.disable('x-powered-by')
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.set('X-Content-Type-Options', 'nosniff')
+  res.set('X-Frame-Options', 'DENY')
+  res.set('Referrer-Policy', 'no-referrer')
+  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'")
+  next()
+})
 app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
   res.set('Cache-Control', 'no-store')
   if (_req.get('sec-fetch-site') === 'cross-site') return void res.sendStatus(403)
