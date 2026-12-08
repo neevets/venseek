@@ -1,0 +1,33 @@
+import { useRef, useState } from 'react'
+import { Copy } from 'lucide-react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import rehypeHighlight from 'rehype-highlight'
+import 'highlight.js/styles/github.css'
+
+function CodeBlock({ node, children }) {
+  const block = useRef(null)
+  const [copyStatus, setCopyStatus] = useState('')
+  const classes = node.children[0]?.properties?.className ?? []
+  const language = classes.find(name => name.startsWith('language-'))?.slice(9) || 'Code'
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(block.current.textContent)
+      setCopyStatus('Copied')
+    } catch {
+      setCopyStatus('Copy failed')
+    }
+  }
+
+  return <div className="code-block">
+    <div className="code-toolbar"><span>{language}</span><button type="button" onClick={copy} aria-label="Copy code"><Copy size={13} />{copyStatus || 'Copy'}</button></div>
+    <pre ref={block} tabIndex={0}>{children}</pre>
+  </div>
+}
+
+const markdownComponents = { pre: CodeBlock }
+
+export default function ResponseMarkdown({ text }) {
+  return <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={markdownComponents}>{text}</Markdown>
+}

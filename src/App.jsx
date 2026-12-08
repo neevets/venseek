@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUp, Bug, Check, ChevronDown, Circle, CodeXml, FileCode2, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Settings2, Square, Terminal, X } from 'lucide-react'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import './App.css'
 
+const ResponseMarkdown = lazy(() => import('./ResponseMarkdown.jsx'))
 const empty = []
 const providers = { deepseek: 'DeepSeek', venice: 'Venice AI' }
 const suggestions = [
-  { icon: CodeXml, title: 'Explicar código', prompt: 'Explica cómo funciona el código adjunto y señala sus partes clave.' },
-  { icon: Bug, title: 'Depurar un error', prompt: 'Ayúdame a diagnosticar este error. El comportamiento esperado es: ' },
-  { icon: GitPullRequest, title: 'Revisar cambios', prompt: 'Revisa estos cambios y prioriza errores, regresiones y casos límite.' },
+  { icon: CodeXml, title: 'Explain code', prompt: 'Explain how the attached code works and highlight its key parts.' },
+  { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue. The expected behavior is: ' },
+  { icon: GitPullRequest, title: 'Review changes', prompt: 'Review these changes for bugs, regressions, and edge cases.' },
 ]
 
 async function api(url, key, options = {}) {
@@ -19,7 +18,7 @@ async function api(url, key, options = {}) {
   })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || 'No se pudo completar la solicitud.')
+    throw new Error(data.error || 'The request could not be completed.')
   }
   return response
 }
@@ -107,11 +106,11 @@ function App() {
     const available = 12 - files.length
     try {
       if (selected.length > available || [...files, ...selected].reduce((sum, file) => sum + file.size, 0) > 160000) {
-        throw new Error('Puedes adjuntar hasta 12 archivos de texto y 160 KB en total.')
+        throw new Error('Attach up to 12 text files, with a combined limit of 160 KB.')
       }
       const next = await Promise.all(selected.map(async file => {
         const content = await file.text()
-        if (content.includes('\0') || /\uFFFD/.test(content)) throw new Error('Usa archivos de texto UTF-8.')
+        if (content.includes('\0') || /\uFFFD/.test(content)) throw new Error('Use UTF-8 text files.')
         return { name: file.name, size: file.size, content }
       }))
       setFiles([...files, ...next])
@@ -127,7 +126,7 @@ function App() {
     if (!draft.trim() || request.current) return
     if (!connected) { setSettings(true); return }
     if (modelStatus !== 'ready' || !model) {
-      setError('Selecciona un modelo disponible antes de enviar.')
+      setError('Select an available model before sending.')
       return
     }
     const controller = new AbortController()
@@ -168,7 +167,7 @@ function App() {
         }
         update([...history, { ...snapshot.at(-1), content: reply }])
       }
-      if (!done || !reply) throw new Error('El proveedor no devolvió una respuesta completa.')
+      if (!done || !reply) throw new Error('The provider returned an incomplete response.')
     } catch (failure) {
       update(reply ? [...history, { ...snapshot.at(-1), content: reply }] : history)
       if (!controller.signal.aborted) {
@@ -186,70 +185,69 @@ function App() {
 
   return (
     <div className="shell">
-      <nav className="rail" aria-label="Espacio de trabajo">
+      <nav className="rail" aria-label="Workspace">
         <div className="brand-mark" title="VNC DPS"><Terminal size={18} /></div>
-        <button className="icon-button" aria-label="Mostrar u ocultar sesiones" aria-pressed={sidebar} onClick={() => { setSidebar(!sidebar); if (window.innerWidth <= 760) setInspector(false) }}><PanelLeft size={17} /></button>
-        <button className="icon-button rail-settings" aria-label="Ajustes" onClick={() => setSettings(true)}><Settings2 size={17} /></button>
+        <button className="icon-button" aria-label="Toggle sessions panel" aria-pressed={sidebar} onClick={() => { setSidebar(!sidebar); if (window.innerWidth <= 760) setInspector(false) }}><PanelLeft size={17} /></button>
+        <button className="icon-button rail-settings" aria-label="Settings" onClick={() => setSettings(true)}><Settings2 size={17} /></button>
       </nav>
       {sidebar && <aside className="sidebar">
-        <div className="sidebar-header"><span>VNC DPS</span><button className="icon-button" disabled={busy} onClick={() => navigate(null)} aria-label="Nueva sesión" title="Nueva sesión"><Plus size={17} /></button></div>
-        <label className="search"><Search size={15} /><input type="search" aria-label="Buscar sesiones" placeholder="Buscar sesiones" value={query} onChange={event => setQuery(event.target.value)} /></label>
-        <nav aria-label="Sesiones" className="chat-list">
+        <div className="sidebar-header"><span>Sessions</span><button className="icon-button" disabled={busy} onClick={() => navigate(null)} aria-label="New session" title="New session"><Plus size={16} /></button></div>
+        <label className="search"><Search size={15} /><input type="search" aria-label="Search sessions" placeholder="Search sessions" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <nav aria-label="Sessions" className="chat-list">
           {visibleChats.map(chat => <button key={chat.id} title={chat.title} disabled={busy} className={chat.id === active ? 'current' : ''} onClick={() => navigate(chat.id)}><MessageSquare size={15} /><span>{chat.title}</span></button>)}
-          {!visibleChats.length && <p>{query.trim() ? 'No hay coincidencias.' : 'Todavía no hay sesiones.'}</p>}
+          {!visibleChats.length && <p>{query.trim() ? 'No matching sessions.' : 'No sessions yet.'}</p>}
         </nav>
-        <div className="session-footer">Historial de esta pestaña</div>
       </aside>}
       <main>
         <header className="top">
-          <div className="session-title"><MessageSquare size={16} /><h1>{session?.title || 'Nueva sesión'}</h1></div>
-          <button className="top-settings" onClick={() => setSettings(true)}><Circle size={7} fill="currentColor" className={modelStatus === 'ready' ? 'online' : ''} />{modelStatus === 'ready' ? 'API conectada' : 'Configurar API'}</button>
-          <button className="icon-button" aria-label="Mostrar u ocultar archivos" aria-pressed={inspector} onClick={() => { setInspector(!inspector); if (window.innerWidth <= 760) setSidebar(false) }}><PanelRight size={17} /></button>
+          <div className="session-title"><MessageSquare size={16} /><h1>{session?.title || 'New session'}</h1></div>
+          <button className="top-settings" onClick={() => setSettings(true)}><Circle size={7} fill="currentColor" className={modelStatus === 'ready' ? 'online' : ''} />{modelStatus === 'ready' ? 'Connected' : 'Connect provider'}</button>
+          <button className="icon-button" aria-label="Toggle context panel" aria-pressed={inspector} onClick={() => { setInspector(!inspector); if (window.innerWidth <= 760) setSidebar(false) }}><PanelRight size={17} /></button>
         </header>
         <div className="content">
           {messages.length === 0 ? <section className="welcome">
-            <h2>¿En qué estás trabajando?</h2>
-            <p>Escribe una tarea o adjunta un archivo para empezar.</p>
-            <div className="suggestions">{suggestions.map(({ icon: Icon, title, prompt }) => <button key={title} onClick={() => { setDraft(prompt); inputRef.current?.focus() }}><Icon size={16} /><span>{title}</span><ArrowRight size={14} /></button>)}</div>
-          </section> : <section className="conversation" aria-label="Conversación">
+            <h2>What are you working on?</h2>
+            <p>Describe a task or add files for context.</p>
+            <div className="suggestions">{suggestions.map(({ icon: Icon, title, prompt }) => <button key={title} onClick={() => { setDraft(prompt); inputRef.current?.focus() }}><Icon size={16} /><span>{title}</span><ArrowRight size={14} className="suggestion-arrow" /></button>)}</div>
+          </section> : <section className="conversation" aria-label="Conversation">
             {messages.map((message, index) => <article className={'message ' + message.role} key={index}>
-              <div className="message-label">{message.role === 'user' ? 'Tú' : providers[message.provider]}{message.model && <small>{message.model}</small>}</div>
+              <div className="message-label">{message.role === 'user' ? 'You' : providers[message.provider]}{message.model && <small>{message.model}</small>}</div>
               {message.attachments?.length > 0 && <div className="message-files">{message.attachments.join(' · ')}</div>}
-              {message.role === 'assistant' ? <Markdown remarkPlugins={[remarkGfm]}>{message.content || 'Generando respuesta…'}</Markdown> : <p>{message.content}</p>}
+              {message.role === 'assistant' ? <Suspense fallback={<p>{message.content || 'Generating…'}</p>}><ResponseMarkdown text={message.content || 'Generating…'} /></Suspense> : <p>{message.content}</p>}
             </article>)}
             <div ref={endRef} />
           </section>}
           <div className="composer-wrap">
             <form className="composer" onSubmit={send}>
-              {files.length > 0 && <div className="attachments">{files.map((file, i) => <button type="button" disabled={busy} key={i} onClick={() => setFiles(current => current.filter((_, n) => n !== i))} aria-label={'Quitar ' + file.name}><FileCode2 size={14} />{file.name}<X size={12} /></button>)}</div>}
-              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event) }} placeholder="¿En qué estás trabajando?" aria-label="Mensaje" rows={2} maxLength={30000} />
+              {files.length > 0 && <div className="attachments">{files.map((file, i) => <button type="button" disabled={busy} key={i} onClick={() => setFiles(current => current.filter((_, n) => n !== i))} aria-label={'Remove ' + file.name}><FileCode2 size={14} />{file.name}<X size={12} /></button>)}</div>}
+              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event) }} placeholder="Describe a task or ask a question…" aria-label="Message" rows={2} maxLength={30000} />
               <div className="composer-tools">
                 <input ref={fileRef} type="file" multiple hidden onChange={attach} />
-                <button className="icon-button attach" type="button" disabled={busy} aria-label="Adjuntar archivos" title="Adjuntar archivos" onClick={() => fileRef.current.click()}><Paperclip size={16} /></button>
-                <label className="selector provider"><span className="provider-dot" /><select aria-label="Proveedor" value={provider} disabled={busy} onChange={event => { setProvider(event.target.value); setError('') }}><option value="deepseek">DeepSeek</option><option value="venice">Venice AI</option></select><ChevronDown size={13} /></label>
-                {connected && <label className="selector model"><select aria-label="Modelo" value={model} disabled={busy || !models.length} onChange={event => setSelectedModels({ ...selectedModels, [provider]: event.target.value })}>{models.length ? models.map(name => <option key={name}>{name}</option>) : <option value="">{modelStatus === 'loading' ? 'Cargando modelos…' : 'Sin modelos'}</option>}</select><ChevronDown size={13} /></label>}
-                {busy ? <button className="send" type="button" aria-label="Detener respuesta" onClick={() => request.current?.abort()}><Square size={15} /></button> : <button className="send" type="submit" disabled={!draft.trim()} aria-label="Enviar mensaje"><ArrowUp size={19} /></button>}
+                <button className="icon-button attach" type="button" disabled={busy} aria-label="Attach files" title="Attach files" onClick={() => fileRef.current.click()}><Paperclip size={16} /></button>
+                <label className="selector provider"><span className="provider-dot" /><select aria-label="Provider" value={provider} disabled={busy} onChange={event => { setProvider(event.target.value); setError('') }}><option value="deepseek">DeepSeek</option><option value="venice">Venice AI</option></select><ChevronDown size={13} /></label>
+                {connected && <label className="selector model"><select aria-label="Model" value={model} disabled={busy || !models.length} onChange={event => setSelectedModels({ ...selectedModels, [provider]: event.target.value })}>{models.length ? models.map(name => <option key={name}>{name}</option>) : <option value="">{modelStatus === 'loading' ? 'Loading models…' : 'No models available'}</option>}</select><ChevronDown size={13} /></label>}
+                {busy ? <button className="send" type="button" aria-label="Stop response" onClick={() => request.current?.abort()}><Square size={15} /></button> : <button className="send" type="submit" disabled={!draft.trim()} aria-label="Send message"><ArrowUp size={19} /></button>}
               </div>
             </form>
             {error && <p className="error" role="alert">{error}</p>}
-            <div className="composer-footer"><span>Enter para enviar · Shift + Enter para nueva línea</span><span>{files.length ? 'Los adjuntos se envían al proveedor seleccionado.' : 'Las sesiones se conservan hasta recargar.'}</span></div>
+            <div className="composer-footer"><span>Enter to send · Shift + Enter for a new line</span><span>{files.length ? 'Files are sent to the selected provider.' : 'Sessions reset on reload.'}</span></div>
           </div>
         </div>
       </main>
-      {inspector && <aside className="inspector" aria-label="Archivos de contexto">
-        <div className="inspector-header"><FileCode2 size={16} /><h2>Archivos de contexto</h2><button className="icon-button" aria-label="Cerrar panel de archivos" onClick={() => setInspector(false)}><X size={15} /></button></div>
+      {inspector && <aside className="inspector" aria-label="Context files">
+        <div className="inspector-header"><FileCode2 size={16} /><h2>Context files</h2><button className="icon-button" aria-label="Close context panel" onClick={() => setInspector(false)}><X size={15} /></button></div>
         <div className="file-list">
-          {files.length ? files.map((file, index) => <button key={index} className={file === previewFile ? 'current' : ''} onClick={() => setSelectedFile(file)}><FileCode2 size={15} /><span>{file.name}</span></button>) : <p>Añade código o archivos de texto para incluirlos en la conversación.</p>}
+          {files.length ? files.map((file, index) => <button key={index} className={file === previewFile ? 'current' : ''} onClick={() => setSelectedFile(file)}><FileCode2 size={15} /><span>{file.name}</span></button>) : <p>Attach source files or text to give the model context.</p>}
         </div>
-        {previewFile && <div className="file-preview"><h3>{previewFile.name}</h3><pre tabIndex={0}>{previewFile.content || 'Archivo vacío'}</pre></div>}
-        <div className="inspector-footer"><button className="attach-action" disabled={busy} onClick={() => fileRef.current.click()}><Plus size={16} /> Añadir archivos</button></div>
+        {previewFile && <div className="file-preview"><h3>{previewFile.name}</h3><pre tabIndex={0}>{previewFile.content || 'Empty file'}</pre></div>}
+        <div className="inspector-footer"><button className="attach-action" disabled={busy} onClick={() => fileRef.current.click()}><Plus size={16} /> Add files</button></div>
       </aside>}
       <dialog ref={dialogRef} onClose={() => setSettings(false)}>
-        <div className="modal-heading"><h2>Proveedores de IA</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Cerrar ajustes"><X size={20} /></button></div>
-        <p>Introduce tu clave API para cargar los modelos disponibles. Las claves introducidas se conservan en memoria hasta recargar.</p>
-        {Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured[id] && <small><Check size={13} /> Configurado en servidor</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="Clave API" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
-        <p className="connection-status" aria-live="polite">{providers[provider]} · {({ ready: 'Conectado', idle: 'Añade una clave API', loading: 'Cargando modelos…', empty: 'No hay modelos de texto disponibles' })[modelStatus] || modelStatus}</p>
-        <div className="modal-actions"><button onClick={() => setRefresh(refresh + 1)}>Volver a conectar</button><button className="primary" onClick={() => setSettings(false)}>Listo</button></div>
+        <div className="modal-heading"><h2>Provider settings</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={20} /></button></div>
+        <p>Enter an API key to load available models. Keys entered here are cleared on reload.</p>
+        {Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured[id] && <small><Check size={13} /> Configured on server</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
+        <p className="connection-status" aria-live="polite">{providers[provider]} · {({ ready: 'Connected', idle: 'Add an API key', loading: 'Loading models…', empty: 'No text models available' })[modelStatus] || modelStatus}</p>
+        <div className="modal-actions"><button onClick={() => setRefresh(refresh + 1)}>Reconnect</button><button className="primary" onClick={() => setSettings(false)}>Done</button></div>
       </dialog>
     </div>
   )

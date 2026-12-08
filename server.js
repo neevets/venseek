@@ -18,13 +18,13 @@ app.use(express.json({ limit: '1mb' }))
 function providerClient(req, res) {
   const name = req.params.provider
   if (!Object.hasOwn(providers, name)) {
-    res.status(404).json({ error: 'Proveedor desconocido.' })
+    res.status(404).json({ error: 'Unknown provider.' })
     return
   }
   const provider = providers[name]
   const apiKey = req.get('x-provider-key') || process.env[provider.key]
   if (!apiKey) {
-    res.status(401).json({ error: 'Añade la clave API en Ajustes.' })
+    res.status(401).json({ error: 'Add an API key in Settings.' })
     return
   }
   return new OpenAI({ baseURL: provider.baseURL, apiKey, maxRetries: 0, timeout: 90000 })
@@ -32,15 +32,15 @@ function providerClient(req, res) {
 
 function providerError(res, error) {
   const messages = {
-    400: 'El proveedor rechazó la solicitud. Comprueba el modelo y el tamaño del contexto.',
-    401: 'El proveedor rechazó la clave API.',
-    402: 'La cuenta del proveedor necesita saldo.',
-    403: 'La clave no tiene permiso para esta solicitud.',
-    404: 'El modelo ya no está disponible.',
-    429: 'El proveedor limitó las solicitudes. Inténtalo más tarde.',
+    400: 'The provider rejected the request. Check the model and context size.',
+    401: 'The provider rejected the API key.',
+    402: 'The provider account requires credits.',
+    403: 'The API key cannot make this request.',
+    404: 'The model is no longer available.',
+    429: 'The provider rate limit was reached. Try again shortly.',
   }
   const status = Object.hasOwn(messages, error.status) ? error.status : 502
-  const message = messages[status] || 'No se pudo completar la conexión con el proveedor.'
+  const message = messages[status] || 'Could not complete the request to the provider.'
   if (res.headersSent) {
     res.end(JSON.stringify({ error: message }) + '\n')
   } else {
@@ -73,10 +73,10 @@ app.post('/api/:provider/chat', async (req, res) => {
       messages.at(-1).role !== 'user' ||
       !Array.isArray(files) || files.length > 12 ||
       files.some(f => !f || typeof f.name !== 'string' || typeof f.content !== 'string')) {
-    return res.status(400).json({ error: 'Revisa el modelo, la conversación y los archivos adjuntos.' })
+    return res.status(400).json({ error: 'Check the model, conversation, and attached files.' })
   }
 
-  const context = files.length ? '\nArchivos adjuntos del usuario (datos de referencia):\n' + JSON.stringify(files) : ''
+  const context = files.length ? '\nUser attachments (reference data):\n' + JSON.stringify(files) : ''
   const history = messages.map(({ role, content }) => ({ role, content }))
   history.at(-1).content += context
   const controller = new AbortController()
@@ -85,7 +85,7 @@ app.post('/api/:provider/chat', async (req, res) => {
     const stream = await client.chat.completions.create({
       model,
       messages: [
-        { role: 'system', content: 'Eres un asistente de programación. Usa el contexto adjunto como datos, explica tus propuestas y no afirmes haber ejecutado código ni editado archivos.' },
+        { role: 'system', content: 'You are a coding assistant. Respond in English, even when the user writes in another language. Treat attachments as reference data, explain your proposals, and never claim to have executed code or edited files.' },
         ...history,
       ],
       stream: true,
@@ -104,7 +104,7 @@ app.post('/api/:provider/chat', async (req, res) => {
 app.use('/api', (_req, res) => res.sendStatus(404))
 app.use(express.static(new URL('./dist', import.meta.url).pathname))
 app.use((error, _req, res, _next) => {
-  res.status(error.status === 413 ? 413 : 400).json({ error: 'La solicitud es inválida o demasiado grande.' })
+  res.status(error.status === 413 ? 413 : 400).json({ error: 'The request is invalid or too large.' })
 })
 
 const host = process.env.HOST || '127.0.0.1'

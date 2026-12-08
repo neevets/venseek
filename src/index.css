@@ -1,14 +1,14 @@
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #242a36;
+  font-family: "Inter Variable", system-ui, sans-serif;
+  color: #1c2330;
   background: #fff;
   color-scheme: light;
   font-synthesis: none;
-  --muted: #596575;
-  --line: #e3e7ed;
-  --accent: #244eb0;
-  --active: #eaf0fd;
-  --panel: #f7f8fb;
+  --muted: #586272;
+  --line: #e2e6ec;
+  --accent: #284f9e;
+  --active: #ebf1fa;
+  --panel: #f7f8fa;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 * { box-sizing: border-box; }
