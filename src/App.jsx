@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Braces, Bug, Check, ChevronDown, Circle, CodeXml, FileCode2, FolderOpen, GitPullRequest, MessageSquare, PanelLeft, Plus, Settings2, Square, Terminal, X } from 'lucide-react'
+import { ArrowRight, ArrowUp, Bug, Check, ChevronDown, Circle, CodeXml, FileCode2, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Settings2, Square, Terminal, X } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './App.css'
@@ -33,6 +33,9 @@ function App() {
   const [catalog, setCatalog] = useState(null)
   const [selectedModels, setSelectedModels] = useState({})
   const [settings, setSettings] = useState(false)
+  const [query, setQuery] = useState('')
+  const [inspector, setInspector] = useState(() => window.innerWidth > 1000)
+  const [selectedFile, setSelectedFile] = useState(null)
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 720)
   const [draft, setDraft] = useState('')
   const [files, setFiles] = useState([])
@@ -45,7 +48,10 @@ function App() {
   const request = useRef(null)
   const dialogRef = useRef(null)
 
-  const messages = chats.find(chat => chat.id === active)?.messages ?? empty
+  const session = chats.find(chat => chat.id === active && chat.messages.length)
+  const messages = session?.messages ?? empty
+  const visibleChats = chats.filter(chat => chat.messages.length && chat.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const previewFile = files.includes(selectedFile) ? selectedFile : files[0]
   const key = keys[provider]
   const connected = Boolean(key || configured[provider])
   const currentCatalog = catalog?.provider === provider && catalog.key === key && catalog.refresh === refresh ? catalog : null
@@ -89,6 +95,7 @@ function App() {
     setActive(id)
     setDraft('')
     setFiles([])
+    setSelectedFile(null)
     setError('')
     if (window.innerWidth <= 720) setSidebar(false)
     inputRef.current?.focus()
@@ -108,6 +115,7 @@ function App() {
         return { name: file.name, size: file.size, content }
       }))
       setFiles([...files, ...next])
+      if (next.length) setSelectedFile(next[0])
       setError('')
     } catch (failure) {
       setError(failure.message)
@@ -178,21 +186,31 @@ function App() {
 
   return (
     <div className="shell">
+      <nav className="rail" aria-label="Espacio de trabajo">
+        <div className="brand-mark" title="VNC DPS"><Terminal size={18} /></div>
+        <button className="icon-button" aria-label="Mostrar u ocultar sesiones" aria-pressed={sidebar} onClick={() => { setSidebar(!sidebar); if (window.innerWidth <= 760) setInspector(false) }}><PanelLeft size={17} /></button>
+        <button className="icon-button rail-settings" aria-label="Ajustes" onClick={() => setSettings(true)}><Settings2 size={17} /></button>
+      </nav>
       {sidebar && <aside className="sidebar">
-        <div className="brand"><div className="brand-mark"><Terminal size={19} /></div><div>VNC <span>/</span> DPS<small>ESPACIO DE CÓDIGO</small></div></div>
-        <button className="new-chat" disabled={busy} onClick={() => navigate(null)}><Plus size={17} /> Nueva sesión</button>
-        <div className="sidebar-section"><span>SESIONES</span>{chats.length === 0 && <p>Tu historial aparecerá aquí.</p>}</div>
-        <nav aria-label="Sesiones" className="chat-list">{chats.filter(chat => chat.messages.length).map(chat => <button key={chat.id} title={chat.title} disabled={busy} className={chat.id === active ? 'current' : ''} onClick={() => navigate(chat.id)}><MessageSquare size={15} /><span>{chat.title}</span></button>)}</nav>
-        <button className="settings-button" onClick={() => setSettings(true)}><Settings2 size={17} /> Ajustes <ChevronDown size={14} /></button>
+        <div className="sidebar-header"><span>VNC DPS</span><button className="icon-button" disabled={busy} onClick={() => navigate(null)} aria-label="Nueva sesión" title="Nueva sesión"><Plus size={17} /></button></div>
+        <label className="search"><Search size={15} /><input type="search" aria-label="Buscar sesiones" placeholder="Buscar sesiones" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <nav aria-label="Sesiones" className="chat-list">
+          {visibleChats.map(chat => <button key={chat.id} title={chat.title} disabled={busy} className={chat.id === active ? 'current' : ''} onClick={() => navigate(chat.id)}><MessageSquare size={15} /><span>{chat.title}</span></button>)}
+          {!visibleChats.length && <p>{query.trim() ? 'No hay coincidencias.' : 'Todavía no hay sesiones.'}</p>}
+        </nav>
+        <div className="session-footer">Historial de esta pestaña</div>
       </aside>}
       <main>
-        <header className="top"><button className="icon-button" aria-label="Mostrar u ocultar sesiones" onClick={() => setSidebar(!sidebar)}><PanelLeft size={18} /></button><span className="divider" /><FolderOpen size={16} /><span>Espacio de trabajo</span><button className="top-settings" onClick={() => setSettings(true)}><Circle size={7} fill="currentColor" className={modelStatus === 'ready' ? 'online' : ''} />{modelStatus === 'ready' ? 'API conectada' : 'Configurar API'}</button></header>
+        <header className="top">
+          <div className="session-title"><MessageSquare size={16} /><h1>{session?.title || 'Nueva sesión'}</h1></div>
+          <button className="top-settings" onClick={() => setSettings(true)}><Circle size={7} fill="currentColor" className={modelStatus === 'ready' ? 'online' : ''} />{modelStatus === 'ready' ? 'API conectada' : 'Configurar API'}</button>
+          <button className="icon-button" aria-label="Mostrar u ocultar archivos" aria-pressed={inspector} onClick={() => { setInspector(!inspector); if (window.innerWidth <= 760) setSidebar(false) }}><PanelRight size={17} /></button>
+        </header>
         <div className="content">
           {messages.length === 0 ? <section className="welcome">
-            <div className="hero-mark"><Braces size={34} strokeWidth={1.5} /></div>
-            <h1>Tu espacio de código<span>.</span></h1>
-            <p>Programa con DeepSeek y Venice AI. Adjunta archivos como contexto para tus preguntas.</p>
-            <div className="suggestions">{suggestions.map(({ icon: Icon, title, prompt }) => <button key={title} onClick={() => { setDraft(prompt); inputRef.current?.focus() }}><Icon size={17} /><span>{title}</span><ArrowDown className="suggest-arrow" size={14} /></button>)}</div>
+            <h2>¿En qué estás trabajando?</h2>
+            <p>Escribe una tarea o adjunta un archivo para empezar.</p>
+            <div className="suggestions">{suggestions.map(({ icon: Icon, title, prompt }) => <button key={title} onClick={() => { setDraft(prompt); inputRef.current?.focus() }}><Icon size={16} /><span>{title}</span><ArrowRight size={14} /></button>)}</div>
           </section> : <section className="conversation" aria-label="Conversación">
             {messages.map((message, index) => <article className={'message ' + message.role} key={index}>
               <div className="message-label">{message.role === 'user' ? 'Tú' : providers[message.provider]}{message.model && <small>{message.model}</small>}</div>
@@ -207,7 +225,7 @@ function App() {
               <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event) }} placeholder="¿En qué estás trabajando?" aria-label="Mensaje" rows={2} maxLength={30000} />
               <div className="composer-tools">
                 <input ref={fileRef} type="file" multiple hidden onChange={attach} />
-                <button className="icon-button attach" type="button" disabled={busy} aria-label="Adjuntar archivos" title="Adjuntar archivos" onClick={() => fileRef.current.click()}><Plus size={18} /></button>
+                <button className="icon-button attach" type="button" disabled={busy} aria-label="Adjuntar archivos" title="Adjuntar archivos" onClick={() => fileRef.current.click()}><Paperclip size={16} /></button>
                 <label className="selector provider"><span className="provider-dot" /><select aria-label="Proveedor" value={provider} disabled={busy} onChange={event => { setProvider(event.target.value); setError('') }}><option value="deepseek">DeepSeek</option><option value="venice">Venice AI</option></select><ChevronDown size={13} /></label>
                 {connected && <label className="selector model"><select aria-label="Modelo" value={model} disabled={busy || !models.length} onChange={event => setSelectedModels({ ...selectedModels, [provider]: event.target.value })}>{models.length ? models.map(name => <option key={name}>{name}</option>) : <option value="">{modelStatus === 'loading' ? 'Cargando modelos…' : 'Sin modelos'}</option>}</select><ChevronDown size={13} /></label>}
                 {busy ? <button className="send" type="button" aria-label="Detener respuesta" onClick={() => request.current?.abort()}><Square size={15} /></button> : <button className="send" type="submit" disabled={!draft.trim()} aria-label="Enviar mensaje"><ArrowUp size={19} /></button>}
@@ -218,6 +236,14 @@ function App() {
           </div>
         </div>
       </main>
+      {inspector && <aside className="inspector" aria-label="Archivos de contexto">
+        <div className="inspector-header"><FileCode2 size={16} /><h2>Archivos de contexto</h2><button className="icon-button" aria-label="Cerrar panel de archivos" onClick={() => setInspector(false)}><X size={15} /></button></div>
+        <div className="file-list">
+          {files.length ? files.map((file, index) => <button key={index} className={file === previewFile ? 'current' : ''} onClick={() => setSelectedFile(file)}><FileCode2 size={15} /><span>{file.name}</span></button>) : <p>Añade código o archivos de texto para incluirlos en la conversación.</p>}
+        </div>
+        {previewFile && <div className="file-preview"><h3>{previewFile.name}</h3><pre tabIndex={0}>{previewFile.content || 'Archivo vacío'}</pre></div>}
+        <div className="inspector-footer"><button className="attach-action" disabled={busy} onClick={() => fileRef.current.click()}><Plus size={16} /> Añadir archivos</button></div>
+      </aside>}
       <dialog ref={dialogRef} onClose={() => setSettings(false)}>
         <div className="modal-heading"><h2>Proveedores de IA</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Cerrar ajustes"><X size={20} /></button></div>
         <p>Introduce tu clave API para cargar los modelos disponibles. Las claves introducidas se conservan en memoria hasta recargar.</p>
