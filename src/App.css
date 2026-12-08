@@ -41,9 +41,8 @@
 .search input { width: 100%; min-width: 0; border: 0; background: transparent; color: inherit; font-size: 12px; }
 .chat-list, .file-list { overflow: auto; padding: 0 10px; }
 .chat-list { flex: 1; }
-.chat-list p, .history-note, .file-notice { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.chat-list p, .file-notice { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .chat-list p { margin: 6px 8px; }
-.history-note { margin: 16px 18px; }
 .chat-list button, .file-list button {
   display: flex;
   align-items: center;
@@ -311,4 +310,20 @@ dialog p { color: var(--muted); line-height: 1.6; font-size: 13px; }
   .composer-tools:has(.model) { flex-wrap: wrap; }
   .composer-tools .model { max-width: 100%; }
   .provider-switch label { padding-inline: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell button, .provider-switch label, .composer, .drop-zone {
+    transition: background-color 140ms ease-out, color 140ms ease-out,
+      border-color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+  .send:active:not(:disabled), .icon-button:active:not(:disabled) { transform: translateY(1px); }
+  dialog[open], .attachments button, .message { animation: appear 150ms ease-out; }
+  .status-dot { transition: color 140ms ease-out; }
+  [data-status="loading"] .status-dot { animation: checking 900ms ease-in-out infinite alternate; }
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes checking { to { opacity: .4; } }
 }

@@ -27,3 +27,29 @@ en localhost por defecto.
 
 En desarrollo, ejecuta también `npm run dev` en otra terminal. Vite envía
 las rutas de la API al servidor local en el puerto 3000.
+
+## Windows x64
+
+Las descargas están en [Releases](https://github.com/neevets/vnc_dps_cli/releases).
+Abre **VNC-DPS-Release-x64.exe** para usar el chat. **VNC-DPS-Debug-x64.exe**
+incluye el inspector de WebView2, registros de diagnóstico, JavaScript sin
+minificar y mapas de código. Cada ejecutable lleva la interfaz integrada y usa
+el runtime Microsoft Edge WebView2 del sistema. Si falta, instala
+[WebView2 Evergreen x64](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+En la aplicación de escritorio, introduce tu clave en **Connect provider**.
+La clave permanece en memoria y WebView2 se conecta directamente por HTTPS al
+proveedor seleccionado. El ejecutable funciona sin Node.js ni un servidor de
+chat externo.
+
+Para generar ambos ejecutables desde el código fuente, usa Node.js 24:
+
+```sh
+npm ci
+npm run build:windows
+```
+
+El primer paso de empaquetado descarga el runtime oficial de NeutralinoJS y
+verifica su SHA-256. Los resultados se guardan en `artifacts/`. En cada push
+y pull request, GitHub Actions comprueba el código, construye la web, genera
+ambas variantes y prueba su arranque en Windows antes de guardar los artefactos.

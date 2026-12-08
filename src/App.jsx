@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, X } from 'lucide-react'
+import { getConfiguredProviders, getModels, streamReply } from '#chat-service'
 import ThemeToggle from './ThemeToggle.jsx'
 import './App.css'
 
@@ -18,20 +19,6 @@ const suggestions = [
   { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue. The expected behavior is: ' },
   { icon: GitPullRequest, title: 'Review changes', prompt: 'Review these changes for bugs, regressions, and edge cases.' },
 ]
-
-async function api(url, key, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    headers: { ...(key ? { 'x-provider-key': key } : {}), ...options.headers },
-  })
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    const failure = new Error(data.error || 'The request could not be completed.')
-    failure.status = response.status
-    throw failure
-  }
-  return response
-}
 
 function App({ initialSession }) {
   const [chats, setChats] = useState(() => initialSession ? [initialSession] : [])
@@ -80,7 +67,7 @@ function App({ initialSession }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    api('/api/providers', null, { signal: controller.signal }).then(r => r.json()).then(data => {
+    getConfiguredProviders(controller.signal).then(data => {
       if (!controller.signal.aborted) setConfigured(data)
     }).catch(() => {
       if (!controller.signal.aborted) setConfigured({ error: 'Could not load provider settings.' })
@@ -93,8 +80,7 @@ function App({ initialSession }) {
     if (connected) {
       const timer = setTimeout(async () => {
         try {
-          const result = await api('/api/' + provider + '/models', key, { signal: controller.signal })
-          const list = await result.json()
+          const list = await getModels(provider, key, controller.signal)
           if (!controller.signal.aborted) {
             setCatalog({ provider, key, refresh, models: list, status: list.length ? 'ready' : 'empty' })
           }
@@ -199,28 +185,11 @@ function App({ initialSession }) {
     update(snapshot)
     let reply = ''
     try {
-      const response = await api('/api/' + provider + '/chat', key, {
-        method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages: history, files }),
-      })
-      const stream = response.body.pipeThrough(new TextDecoderStream())
-      let pending = ''
-      let done = false
-      for await (const chunk of stream) {
-        pending += chunk
-        const lines = pending.split('\n')
-        pending = lines.pop()
-        for (const line of lines) {
-          if (!line) continue
-          const item = JSON.parse(line)
-          if (item.error) throw new Error(item.error)
-          if (item.done) done = true
-          if (item.delta) reply += item.delta
-        }
+      for await (const delta of streamReply(provider, key, { model, messages: history, files }, controller.signal)) {
+        reply += delta
         update([...history, { ...snapshot.at(-1), content: reply }])
       }
-      if (!done || !reply) throw new Error('The provider returned an incomplete response.')
+      if (!reply) throw new Error('The provider returned an incomplete response.')
     } catch (failure) {
       update(reply ? [...history, { ...snapshot.at(-1), content: reply }] : history)
       if (!controller.signal.aborted) {
@@ -253,7 +222,6 @@ function App({ initialSession }) {
           </button>)}
           {!visibleChats.length && <p>{query.trim() ? 'No matching sessions.' : 'No sessions yet.'}</p>}
         </nav>
-        <p className="history-note">Sessions reset on reload.</p>
       </aside>}
       <main>
         <header className="top">
