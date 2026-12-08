@@ -5,65 +5,103 @@ import ThemeToggle from './ThemeToggle.jsx'
 import './App.css'
 
 const ResponseMarkdown = lazy(() => import('./ResponseMarkdown.jsx'))
-const empty = []
-const providers = { deepseek: 'DeepSeek', venice: 'Venice AI' }
-const connectionLabels = {
+
+type Provider = 'deepseek' | 'venice'
+
+type Message = {
+  role: 'user' | 'assistant'
+  content: string
+  provider?: Provider
+  model?: string
+  attachments?: string[]
+}
+
+type Chat = {
+  id: string
+  title: string
+  messages: Message[]
+}
+
+type AttachedFile = {
+  name: string
+  size: number
+  content: string
+}
+
+type ModelStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error'
+
+type ModelCatalog = {
+  provider: Provider
+  key: string | undefined
+  refresh: number
+  models: string[]
+  status: ModelStatus
+  detail?: string
+}
+
+type ConfiguredState = Partial<Record<Provider, boolean>> & { error?: string }
+
+const empty: Message[] = []
+const providers: Record<Provider, string> = { deepseek: 'DeepSeek', venice: 'Venice AI' }
+
+const connectionLabels: Record<ModelStatus, string> = {
   idle: 'Connect provider',
   loading: 'Checking…',
   ready: 'Connected',
   empty: 'No models',
   error: 'Connection issue',
 }
+
 const suggestions = [
   { icon: CodeXml, title: 'Explain code', prompt: 'Explain how the attached code works and highlight its key parts.' },
   { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue. The expected behavior is: ' },
   { icon: GitPullRequest, title: 'Review changes', prompt: 'Review these changes for bugs, regressions, and edge cases.' },
 ]
 
-function App({ initialSession }) {
-  const [chats, setChats] = useState(() => initialSession ? [initialSession] : [])
-  const [active, setActive] = useState(initialSession?.id ?? null)
-  const [provider, setProvider] = useState(initialSession?.messages.at(-1)?.provider ?? 'deepseek')
-  const [keys, setKeys] = useState({})
-  const [configured, setConfigured] = useState(null)
-  const [catalog, setCatalog] = useState(null)
-  const [selectedModels, setSelectedModels] = useState({})
+export default function App() {
+  const [chats, setChats] = useState<Chat[]>([])
+  const [active, setActive] = useState<string | null>(null)
+  const [provider, setProvider] = useState<Provider>('deepseek')
+  const [keys, setKeys] = useState<Partial<Record<Provider, string>>>({})
+  const [configured, setConfigured] = useState<ConfiguredState | null>(null)
+  const [catalog, setCatalog] = useState<ModelCatalog | null>(null)
+  const [selectedModels, setSelectedModels] = useState<Partial<Record<Provider, string>>>({})
   const [settings, setSettings] = useState(false)
   const [query, setQuery] = useState('')
   const [inspector, setInspector] = useState(() => window.innerWidth > 1000)
-  const [selectedFile, setSelectedFile] = useState(null)
+  const [selectedFile, setSelectedFile] = useState<AttachedFile | null>(null)
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760)
   const [draggingFiles, setDraggingFiles] = useState(false)
   const dragDepth = useRef(0)
   const [draft, setDraft] = useState('')
-  const [files, setFiles] = useState([])
+  const [files, setFiles] = useState<AttachedFile[]>([])
   const [readingFiles, setReadingFiles] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
-  const inputRef = useRef(null)
-  const fileRef = useRef(null)
-  const endRef = useRef(null)
-  const request = useRef(null)
-  const dialogRef = useRef(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const request = useRef<AbortController | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
 
   const sessionLocked = busy || readingFiles
   const session = chats.find(chat => chat.id === active && chat.messages.length)
   const messages = session?.messages ?? empty
   const visibleChats = chats.filter(chat => chat.messages.length && chat.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  const previewFile = files.includes(selectedFile) ? selectedFile : files[0]
+  const previewFile = files.includes(selectedFile!) ? selectedFile : files[0]
   const key = keys[provider]
   const connected = Boolean(key || configured?.[provider])
   const currentCatalog = catalog?.provider === provider && catalog.key === key && catalog.refresh === refresh ? catalog : null
-  const models = currentCatalog?.models ?? empty
-  let modelStatus = 'idle'
+  const models = currentCatalog?.models ?? empty as string[]
+  let modelStatus: ModelStatus = 'idle'
   if (connected) modelStatus = currentCatalog?.status ?? 'loading'
   else if (!configured) modelStatus = 'loading'
   else if (configured.error) modelStatus = 'error'
   const connectionDetail = currentCatalog?.detail || (!key && configured?.error) ||
     ({ idle: 'API key missing', loading: 'Verifying connection', ready: 'Connection verified', empty: 'No text models available' })[modelStatus]
 
-  const model = models.includes(selectedModels[provider]) ? selectedModels[provider] : models[0] || ''
+  const model = models.includes(selectedModels[provider] ?? '') ? selectedModels[provider]! : models[0] ?? ''
 
   useEffect(() => {
     const controller = new AbortController()
@@ -85,7 +123,7 @@ function App({ initialSession }) {
             setCatalog({ provider, key, refresh, models: list, status: list.length ? 'ready' : 'empty' })
           }
         } catch (failure) {
-          if (!controller.signal.aborted) setCatalog({ provider, key, refresh, status: 'error', detail: failure.message })
+          if (!controller.signal.aborted) setCatalog({ provider, key, refresh, models: [], status: 'error', detail: (failure as Error).message })
         }
       }, 350)
       return () => { clearTimeout(timer); controller.abort() }
@@ -94,24 +132,20 @@ function App({ initialSession }) {
   }, [provider, key, connected, refresh])
 
   useEffect(() => {
-    if (settings) dialogRef.current.showModal()
-    else dialogRef.current.close()
+    if (settings) dialogRef.current!.showModal()
+    else dialogRef.current!.close()
   }, [settings])
 
   useEffect(() => {
-    if (messages === initialSession?.messages) {
-      endRef.current?.parentElement?.scrollTo({ top: 0 })
-    } else {
-      endRef.current?.scrollIntoView({ block: 'nearest' })
-    }
-  }, [messages, initialSession])
+    endRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [messages])
 
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1001px)')
     const desktop = window.matchMedia('(min-width: 761px)')
     const syncInspector = () => setInspector(wide.matches)
     const syncSidebar = () => setSidebar(desktop.matches)
-    function dismissPanel(event) {
+    function dismissPanel(event: KeyboardEvent) {
       if (event.key !== 'Escape' || dialogRef.current?.open) return
       if (!wide.matches) setInspector(false)
       if (!desktop.matches) setSidebar(false)
@@ -126,7 +160,7 @@ function App({ initialSession }) {
     }
   }, [])
 
-  function navigate(id) {
+  function navigate(id: string | null) {
     setActive(id)
     setDraft('')
     setFiles([])
@@ -136,7 +170,7 @@ function App({ initialSession }) {
     inputRef.current?.focus()
   }
 
-  async function attach(fileList) {
+  async function attach(fileList: FileList | File[]) {
     const selected = Array.from(fileList)
     if (!selected.length || sessionLocked) return
     setReadingFiles(true)
@@ -147,20 +181,20 @@ function App({ initialSession }) {
       }
       const next = await Promise.all(selected.map(async file => {
         const content = await file.text()
-        if (content.includes('\0') || /\uFFFD/.test(content)) throw new Error('Use UTF-8 text files.')
+        if (content.includes('\0') || /�/.test(content)) throw new Error('Use UTF-8 text files.')
         return { name: file.name, size: file.size, content }
       }))
       setFiles([...files, ...next])
       if (next.length) setSelectedFile(next[0])
       setError('')
     } catch (failure) {
-      setError(failure.message)
+      setError((failure as Error).message)
     } finally {
       setReadingFiles(false)
     }
   }
 
-  async function send(event) {
+  async function send(event?: React.FormEvent) {
     event?.preventDefault()
     if (!draft.trim() || request.current || readingFiles) return
     if (!connected) { setSettings(true); return }
@@ -171,11 +205,11 @@ function App({ initialSession }) {
     const controller = new AbortController()
     request.current = controller
     const id = active ?? crypto.randomUUID()
-    const history = [...messages, { role: 'user', content: draft.trim(), attachments: files.map(f => f.name) }]
+    const history: Message[] = [...messages, { role: 'user', content: draft.trim(), attachments: files.map(f => f.name) }]
     const title = history[0].content.slice(0, 64)
-    const snapshot = [...history, { role: 'assistant', content: '', provider, model }]
-    function update(content) {
-      const chat = { id, title, messages: content }
+    const snapshot: Message[] = [...history, { role: 'assistant', content: '', provider, model }]
+    function update(content: Message[]) {
+      const chat: Chat = { id, title, messages: content }
       setChats(current => current.some(c => c.id === id) ? current.map(c => c.id === id ? chat : c) : [chat, ...current])
     }
     setActive(id)
@@ -187,19 +221,20 @@ function App({ initialSession }) {
     try {
       for await (const delta of streamReply(provider, key, { model, messages: history, files }, controller.signal)) {
         reply += delta
-        update([...history, { ...snapshot.at(-1), content: reply }])
+        update([...history, { ...snapshot.at(-1)!, content: reply }])
       }
       if (!reply) throw new Error('The provider returned an incomplete response.')
     } catch (failure) {
-      update(reply ? [...history, { ...snapshot.at(-1), content: reply }] : history)
+      update(reply ? [...history, { ...snapshot.at(-1)!, content: reply }] : history)
       if (!controller.signal.aborted) {
-        if ([401, 402, 403].includes(failure.status)) {
-          setCatalog({ provider, key, refresh, status: 'error', detail: failure.message })
+        const err = failure as { status?: number; message: string }
+        if ([401, 402, 403].includes(err.status ?? 0)) {
+          setCatalog({ provider, key, refresh, models: [], status: 'error', detail: err.message })
         }
-        setError(failure.message)
+        setError(err.message)
         if (!reply) {
           update(messages)
-          setDraft(history.at(-1).content)
+          setDraft(history.at(-1)!.content)
         }
       }
     } finally {
@@ -229,7 +264,7 @@ function App({ initialSession }) {
             setSidebar(!sidebar)
             if (window.innerWidth <= 760) setInspector(false)
           }}><PanelLeft size={17} /></button>
-          <div className="session-title"><h1>{session?.title || 'New session'}</h1></div>
+          <div className="session-title"><h1>{session?.title ?? 'New session'}</h1></div>
           <ThemeToggle />
           <button className="connection-button" data-status={modelStatus} onClick={() => setSettings(true)}
             aria-label={providers[provider] + ': ' + connectionLabels[modelStatus]}
@@ -247,8 +282,8 @@ function App({ initialSession }) {
             <h2>What are you working on?</h2>
           </section> : <section className="conversation" aria-label="Conversation">
             {messages.map((message, index) => <article className={'message ' + message.role} key={index}>
-              <div className="message-label">{message.role === 'user' ? 'You' : providers[message.provider]}{message.model && <small>{message.model}</small>}</div>
-              {message.attachments?.length > 0 && <div className="message-files">{message.attachments.join(' · ')}</div>}
+              <div className="message-label">{message.role === 'user' ? 'You' : providers[message.provider!]}{message.model && <small>{message.model}</small>}</div>
+              {message.attachments && message.attachments.length > 0 && <div className="message-files">{message.attachments.join(' · ')}</div>}
               {message.role === 'assistant' ? <Suspense fallback={<p>{message.content || 'Generating…'}</p>}><ResponseMarkdown text={message.content || 'Generating…'} /></Suspense> : <p>{message.content}</p>}
             </article>)}
             <div ref={endRef} />
@@ -256,16 +291,16 @@ function App({ initialSession }) {
           <div className="composer-wrap">
             <form className="composer" onSubmit={send}>
               {files.length > 0 && <div className="attachments">{files.map((file, i) => <button type="button" disabled={sessionLocked} key={i} onClick={() => setFiles(current => current.filter((_, n) => n !== i))} aria-label={'Remove ' + file.name}><FileCode2 size={14} />{file.name}<X size={12} /></button>)}</div>}
-              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event) }} placeholder="Describe a task or ask a question…" title="Enter to send · Shift + Enter for a new line" aria-label="Message" rows={2} maxLength={30000} />
+              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) void send(event) }} placeholder="Describe a task or ask a question…" title="Enter to send · Shift + Enter for a new line" aria-label="Message" rows={2} maxLength={30000} />
               <div className="composer-tools">
                 <input ref={fileRef} type="file" multiple hidden onChange={event => {
-                  const picked = Array.from(event.target.files)
+                  const picked = Array.from(event.target.files ?? [])
                   event.target.value = ''
                   void attach(picked)
                 }} />
-                <button className="icon-button attach" type="button" disabled={sessionLocked} aria-label="Attach files" title="Attach files" onClick={() => fileRef.current.click()}><Paperclip size={16} /></button>
+                <button className="icon-button attach" type="button" disabled={sessionLocked} aria-label="Attach files" title="Attach files" onClick={() => fileRef.current!.click()}><Paperclip size={16} /></button>
                 <div className="provider-switch" role="radiogroup" aria-label="Provider">
-                  {Object.entries(providers).map(([id, name]) => <label key={id} data-provider={id}>
+                  {(Object.entries(providers) as [Provider, string][]).map(([id, name]) => <label key={id} data-provider={id}>
                     <input type="radio" name="chat-provider" value={id} checked={provider === id} disabled={busy}
                       onChange={() => { setProvider(id); setError('') }} />
                     <span className="provider-mark" aria-hidden="true" />{name}
@@ -291,7 +326,7 @@ function App({ initialSession }) {
       {inspector && <aside id="context-panel" className="inspector" data-has-files={files.length > 0} aria-label="Context files">
         <div className="inspector-header"><h2>Context files</h2><button className="icon-button" aria-label="Close context panel" onClick={() => setInspector(false)}><X size={15} /></button></div>
         <button className={'drop-zone' + (draggingFiles ? ' drag-active' : '')} disabled={sessionLocked} aria-label="Add files"
-          onClick={() => fileRef.current.click()}
+          onClick={() => fileRef.current!.click()}
           onDragEnter={event => {
             event.preventDefault()
             if (event.dataTransfer.types.includes('Files')) {
@@ -322,7 +357,7 @@ function App({ initialSession }) {
       </aside>}
       <dialog aria-labelledby="provider-heading" ref={dialogRef} onClose={() => setSettings(false)}>
         <div className="modal-heading"><h2 id="provider-heading">Provider settings</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={20} /></button></div>
-        {Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured?.[id] && <small><Check size={13} /> Configured on server</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
+        {(Object.entries(providers) as [Provider, string][]).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured?.[id] && <small><Check size={13} /> Configured on server</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] ?? ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
         {(modelStatus === 'error' || modelStatus === 'empty') &&
           <p className="error" role="alert">{providers[provider]} · {connectionDetail}</p>}
         <div className="modal-actions"><button onClick={() => setRefresh(refresh + 1)}>Reconnect</button><button className="primary" onClick={() => setSettings(false)}>Done</button></div>
@@ -330,5 +365,3 @@ function App({ initialSession }) {
     </div>
   )
 }
-
-export default App

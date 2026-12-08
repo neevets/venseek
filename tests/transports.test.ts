@@ -4,14 +4,14 @@ import * as desktop from '../desktop/chat.js'
 import * as web from '../src/webChat.js'
 
 const payload = {
-  model: 'test-model', messages: [{ role: 'user', content: 'Review my code.' }],
+  model: 'test-model', messages: [{ role: 'user' as const, content: 'Review my code.' }],
   files: [{ name: 'module.js', content: 'export const limit = 4' }],
 }
 
-for (const provider of ['deepseek', 'venice']) {
+for (const provider of ['deepseek', 'venice'] as const) {
   test('desktop lists models and streams from ' + provider, async t => {
-    const paths = []
-    t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const paths: string[] = []
+    t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, options?: RequestInit) => {
       const request = new Request(input, options)
       const url = new URL(request.url)
       assert.equal(url.host, provider === 'deepseek' ? 'api.deepseek.com' : 'api.venice.ai')
@@ -20,10 +20,10 @@ for (const provider of ['deepseek', 'venice']) {
       if (url.pathname.endsWith('/rate_limits')) return Response.json({ data: { accessPermitted: true } })
       if (url.pathname.endsWith('/models')) return Response.json({ data: [{ id: 'test-model' }] })
       assert.ok(url.pathname.endsWith('/chat/completions'))
-      const body = await request.json()
+      const body = await request.json() as { stream: boolean; messages: Array<{ role: string; content: string }> }
       assert.equal(body.stream, true)
       assert.equal(body.messages[0].role, 'system')
-      assert.match(body.messages.at(-1).content, /module\.js/)
+      assert.match(body.messages.at(-1)!.content, /module\.js/)
       const parts = ['Hi', ' there'].map(content => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n')
       return new Response(parts.join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
     })
@@ -48,7 +48,7 @@ test('web consumes split NDJSON and rejects interrupted streams', async t => {
       controller.close()
     },
   })))
-  assert.deepEqual(await Array.fromAsync(web.streamReply('deepseek', 'test', payload)), ['ok'])
+  assert.deepEqual(await Array.fromAsync(web.streamReply('deepseek', 'test', payload, new AbortController().signal)), ['ok'])
   mock.mock.mockImplementation(async () => new Response('{"delta":"ok"}\n'))
-  await assert.rejects(Array.fromAsync(web.streamReply('deepseek', 'test', payload)), /incomplete/)
+  await assert.rejects(Array.fromAsync(web.streamReply('deepseek', 'test', payload, new AbortController().signal)), /incomplete/)
 })

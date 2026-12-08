@@ -7,9 +7,17 @@ import { fileURLToPath } from 'node:url'
 import { unzipSync } from 'fflate'
 import { build } from 'vite'
 
+type NeutralinoConfig = {
+  applicationId: string
+  version?: string
+  modes: { window: { title: string; enableInspector?: boolean } }
+  logging?: { enabled: boolean; writeToLogFile?: boolean }
+  cli: { binaryName: string; binaryVersion: string }
+}
+
 const root = fileURLToPath(new URL('../', import.meta.url))
-const template = JSON.parse(await readFile(path.join(root, 'desktop/neutralino.config.json')))
-const { version } = JSON.parse(await readFile(path.join(root, 'package.json')))
+const template = JSON.parse(await readFile(path.join(root, 'desktop/neutralino.config.json'), 'utf8')) as NeutralinoConfig
+const { version } = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')) as { version: string }
 const runtime = 'neutralino-win_x64.exe'
 const tag = 'v' + template.cli.binaryVersion
 const digest = '6f79cd5ade98a2c8bf0aefcf6f598d33ef8b7a3687fcabbe862f07ccec34c39e'
@@ -24,7 +32,7 @@ const temp = await mkdtemp(path.join(tmpdir(), 'vnc-dps-'))
 const output = path.join(root, 'artifacts')
 try {
   await mkdir(output, { recursive: true })
-  for (const profile of ['Release', 'Debug']) {
+  for (const profile of ['Release', 'Debug'] as const) {
     const debug = profile === 'Debug'
     const stage = path.join(temp, profile)
     const resources = path.join(stage, 'resources')
@@ -49,7 +57,6 @@ try {
     execFileSync(process.execPath, [cli, 'build', '--embed-resources'], { cwd: stage, stdio: 'inherit' })
     const embedded = path.join(stage, 'bundle', config.cli.binaryName, config.cli.binaryName + '-win_x64.exe')
     const name = 'VNC-DPS-' + profile + '-x64.exe'
-    // Stage on the destination volume before replacing a previous build.
     const pending = path.join(output, name + '.' + process.pid + '.tmp')
     try {
       await copyFile(embedded, pending)
