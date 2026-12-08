@@ -34,7 +34,7 @@ function providerError(res, error) {
   if (res.headersSent) {
     res.end(JSON.stringify({ error: message }) + '\n')
   } else {
-    res.status(status).json({ error: message })
+    res.status(status).type('json').json({ error: message })
   }
 }
 

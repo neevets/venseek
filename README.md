@@ -53,3 +53,5 @@ El primer paso de empaquetado descarga el runtime oficial de NeutralinoJS y
 verifica su SHA-256. Los resultados se guardan en `artifacts/`. En cada push
 y pull request, GitHub Actions comprueba el código, construye la web, genera
 ambas variantes y prueba su arranque en Windows antes de guardar los artefactos.
+Al publicar una etiqueta de versión `v*`, la CI adjunta los dos ejecutables
+verificados a la versión correspondiente en GitHub Releases.
