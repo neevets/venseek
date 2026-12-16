@@ -1,16 +1,16 @@
 import type { ChatPayload } from '../shared/providers.ts'
 
+// No-op in web mode — keys live in the server's .env, not in the browser
+export function saveKey(_provider: string, _key: string): void {}
+
 type ProviderMap = { deepseek: boolean; venice: boolean }
 
 interface ApiError extends Error {
   status?: number
 }
 
-async function api(url: string, key: string | undefined, options: RequestInit): Promise<Response> {
-  const response = await fetch(url, {
-    ...options,
-    headers: { ...(key ? { 'x-provider-key': key } : {}), ...(options.headers as Record<string, string> | undefined) },
-  })
+async function api(url: string, options: RequestInit): Promise<Response> {
+  const response = await fetch(url, options)
   if (!response.ok) {
     const data = await response.json().catch(() => ({})) as { error?: string }
     throw Object.assign(new Error(data.error ?? 'The request could not be completed.'), { status: response.status }) as ApiError
@@ -19,17 +19,17 @@ async function api(url: string, key: string | undefined, options: RequestInit): 
 }
 
 export async function getConfiguredProviders(signal?: AbortSignal): Promise<ProviderMap> {
-  const response = await api('/api/providers', undefined, { signal })
+  const response = await api('/api/providers', { signal })
   return response.json() as Promise<ProviderMap>
 }
 
-export async function getModels(provider: string, key: string | undefined, signal?: AbortSignal): Promise<string[]> {
-  const response = await api('/api/' + provider + '/models', key, { signal })
+export async function getModels(provider: string, _key: string | undefined, signal?: AbortSignal): Promise<string[]> {
+  const response = await api('/api/' + provider + '/models', { signal })
   return response.json() as Promise<string[]>
 }
 
-export async function* streamReply(provider: string, key: string | undefined, payload: ChatPayload, signal?: AbortSignal): AsyncGenerator<string> {
-  const response = await api('/api/' + provider + '/chat', key, {
+export async function* streamReply(provider: string, _key: string | undefined, payload: ChatPayload, signal?: AbortSignal): AsyncGenerator<string> {
+  const response = await api('/api/' + provider + '/chat', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   })
   let pending = ''

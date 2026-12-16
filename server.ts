@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { createClient, listModels, providerFailure, replyDeltas } from './shared/providers.ts'
 
 const app = express()
@@ -8,11 +9,20 @@ const providers: Record<string, string> = {
 }
 
 app.disable('x-powered-by')
+
+// Block cross-origin requests and tag responses as uncacheable
 app.use('/api', (req: Request, res: Response, next) => {
   res.set('Cache-Control', 'no-store')
   if (req.get('sec-fetch-site') === 'cross-site') { res.sendStatus(403); return }
   next()
 })
+
+// Rate limiting: 120 req/min globally, 20 req/min on the streaming chat endpoint
+const globalLimit = rateLimit({ windowMs: 60_000, max: 120, standardHeaders: 'draft-8', legacyHeaders: false })
+const chatLimit   = rateLimit({ windowMs: 60_000, max: 20,  standardHeaders: 'draft-8', legacyHeaders: false })
+app.use('/api', globalLimit)
+app.use('/api/:provider/chat', chatLimit)
+
 app.use(express.json({ limit: '1mb' }))
 
 function providerClient(req: Request, res: Response) {
@@ -21,9 +31,10 @@ function providerClient(req: Request, res: Response) {
     res.status(404).json({ error: 'Unknown provider.' })
     return
   }
-  const apiKey = req.get('x-provider-key') ?? process.env[providers[name]!]
+  // Keys come only from server env — never accepted from request headers
+  const apiKey = process.env[providers[name]!]
   if (!apiKey) {
-    res.status(401).json({ error: 'Add an API key in Settings.' })
+    res.status(401).json({ error: 'Add an API key in the server .env file.' })
     return
   }
   return createClient(name, apiKey)

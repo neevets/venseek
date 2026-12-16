@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, X } from 'lucide-react'
-import { getConfiguredProviders, getModels, streamReply } from '#chat-service'
+import { getConfiguredProviders, getModels, saveKey, streamReply } from '#chat-service'
 import ThemeToggle from './ThemeToggle.tsx'
 import './App.css'
 
 const ResponseMarkdown = lazy(() => import('./ResponseMarkdown.tsx'))
+const isDesktop = import.meta.env.MODE === 'desktop'
 
 export interface AttachedFile { name: string; size: number; content: string }
 export interface UserMessage { role: 'user'; content: string; attachments?: string[] }
@@ -335,10 +336,18 @@ function App({ initialSession }: { initialSession: Chat | null }) {
       </aside>}
       <dialog aria-labelledby="provider-heading" ref={dialogRef} onClose={() => setSettings(false)}>
         <div className="modal-heading"><h2 id="provider-heading">Provider settings</h2><button className="icon-button" onClick={() => setSettings(false)} aria-label="Close settings"><X size={20} /></button></div>
-        {Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}{configured?.[id] && <small><Check size={13} /> Configured on server</small>}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)}
+        {isDesktop
+          ? Object.entries(providers).map(([id, name]) => <label className="key-field" key={id}><span>{name}</span><input type="password" autoComplete="off" spellCheck={false} value={keys[id] || ''} placeholder="API key" onChange={e => setKeys({ ...keys, [id]: e.target.value.trim() })} /></label>)
+          : Object.entries(providers).map(([id, name]) => <div className="key-field" key={id}><span>{name}{configured?.[id] ? <small><Check size={13} /> Configured in .env</small> : <small>Missing — add to server .env</small>}</span></div>)}
         {(modelStatus === 'error' || modelStatus === 'empty') &&
           <p className="error" role="alert">{providers[provider]} · {connectionDetail}</p>}
-        <div className="modal-actions"><button onClick={() => setRefresh(refresh + 1)}>Reconnect</button><button className="primary" onClick={() => setSettings(false)}>Done</button></div>
+        <div className="modal-actions">
+          <button onClick={() => setRefresh(refresh + 1)}>Reconnect</button>
+          <button className="primary" onClick={() => {
+            if (isDesktop) Object.entries(keys).forEach(([id, k]) => k && saveKey(id, k))
+            setSettings(false)
+          }}>Done</button>
+        </div>
       </dialog>
     </div>
   )
