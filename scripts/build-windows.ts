@@ -8,10 +8,10 @@ import { unzipSync } from 'fflate'
 import { build } from 'vite'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const template = JSON.parse(await readFile(path.join(root, 'desktop/neutralino.config.json')))
-const { version } = JSON.parse(await readFile(path.join(root, 'package.json')))
+const template = JSON.parse(await readFile(path.join(root, 'desktop/neutralino.config.json'), 'utf8'))
+const { version } = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')) as { version: string }
 const runtime = 'neutralino-win_x64.exe'
-const tag = 'v' + template.cli.binaryVersion
+const tag = 'v' + (template.cli.binaryVersion as string)
 const digest = '6f79cd5ade98a2c8bf0aefcf6f598d33ef8b7a3687fcabbe862f07ccec34c39e'
 const response = await fetch('https://github.com/neutralinojs/neutralinojs/releases/download/' + tag + '/neutralinojs-' + tag + '.zip')
 if (!response.ok) throw new Error('Neutralino download failed: HTTP ' + response.status)
@@ -28,7 +28,7 @@ try {
     const debug = profile === 'Debug'
     const stage = path.join(temp, profile)
     const resources = path.join(stage, 'resources')
-    const config = structuredClone(template)
+    const config = structuredClone(template) as typeof template
     config.version = version
     if (debug) {
       config.applicationId += '.debug'
