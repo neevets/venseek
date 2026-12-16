@@ -1,20 +1,17 @@
-# VNC DPS CLI
+# Venseek
 
 ![Node.js 24 LTS](https://img.shields.io/badge/Node.js-24%20LTS-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![UI React](https://img.shields.io/badge/UI-React-087EA4?logo=react&logoColor=white)
 ![Build Vite](https://img.shields.io/badge/Build-Vite-646CFF?logo=vite&logoColor=white)
 
-Interfaz web de asistencia de código para **DeepSeek** y **Venice AI**. Incluye
-sesiones en memoria, selección de modelos del proveedor, adjuntos de texto,
-respuestas en streaming y renderizado de Markdown. El código adjunto se envía al
-proveedor activo con el mensaje. La aplicación no ejecuta comandos ni modifica archivos
+Web-based coding assistant for **DeepSeek** and **Venice AI**. Features in-memory sessions, provider model selection, text attachments, streaming responses, and Markdown rendering. Attached code is sent to the active provider along with the message. The app does not execute commands or modify files.
 
-La base reutiliza la plantilla React oficial de Vite y el SDK oficial OpenAI
-como cliente del protocolo compatible de ambos proveedores
+Built on the official Vite React template and the OpenAI SDK as a protocol-compatible client for both providers.
 
-## Ejecutar
+## Run
 
-Con Node.js 24 LTS y npm:
+Requires Node.js 24 LTS and npm.
 
 ```sh
 npm ci
@@ -22,37 +19,21 @@ npm run build
 npm start
 ```
 
-Abre http://127.0.0.1:3000 y añade una clave API en **Ajustes**. Las claves
-introducidas en la interfaz se eliminan al recargar la página. Para configurar
-las claves en el servidor, copia `.env.example` a `.env` y rellena las
-variables correspondientes. Al configurar una clave en el servidor, cualquier
-persona con acceso a la instancia podrá usarla para peticiones. El servidor escucha
-en localhost por defecto
+Open http://127.0.0.1:3000. API keys are configured server-side: copy `.env.example` to `.env` and fill in the relevant variables. Anyone with access to the instance can use a key configured on the server.
 
-En desarrollo, ejecuta también `npm run dev` en otra terminal. Vite envía
-las rutas de la API al servidor local en el puerto 3000
+For development, run `npm run dev` in a second terminal alongside `npm start`. Vite proxies API routes to the local server on port 3000.
 
 ## Windows x64
 
-Las descargas están en [Releases](https://github.com/neevets/vnc_dps_cli/releases). Abre **VNC-DPS-Release-x64.exe** para usar el chat. **VNC-DPS-Debug-x64.exe**
-incluye el inspector de WebView2, registros de diagnóstico, JavaScript sin
-minificar y mapas de código. Cada ejecutable lleva la interfaz integrada y usa
-el runtime Microsoft Edge WebView2 del sistema. Si falta, instala
-[WebView2 Evergreen x64](https://developer.microsoft.com/microsoft-edge/webview2/)
+Pre-built executables are available in [Releases](https://github.com/neevets/venseek/releases). Open **VNC-DPS-Release-x64.exe** to use the chat. **VNC-DPS-Debug-x64.exe** includes the WebView2 inspector, diagnostic logs, unminified JavaScript, and source maps. Each executable bundles the full UI and uses the system's Microsoft Edge WebView2 runtime. If it is missing, install [WebView2 Evergreen x64](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-En la aplicación de escritorio, introduce tu clave en **Connect provider**. La clave permanece en memoria y WebView2 se conecta directamente por HTTPS al
-proveedor seleccionado. El ejecutable funciona sin Node.js ni un servidor de
-chat externo
+In the desktop app, enter your API key in **Connect provider**. The key is persisted in local storage and WebView2 connects directly over HTTPS to the selected provider. The executable works without Node.js or an external chat server.
 
-Para generar ambos ejecutables desde el código fuente, usa Node.js 24 LTS:
+To build both executables from source using Node.js 24 LTS:
 
 ```sh
 npm ci
 npm run build:windows
 ```
 
-El primer paso de empaquetado descarga el runtime oficial de NeutralinoJS y
-verifica su SHA-256. Los resultados se guardan en `artifacts/`. En cada push
-y pull request, GitHub Actions comprueba el código, construye la web, genera
-ambas variantes y prueba su arranque en Windows antes de guardar los artefactos. Al publicar una etiqueta de versión `v*`, la CI adjunta los dos ejecutables
-verificados a la versión correspondiente en GitHub Releases
+The packaging step downloads the official NeutralinoJS runtime and verifies its SHA-256. Results are saved to `artifacts/`. On every push and pull request, GitHub Actions typechecks the code, builds the web app, produces both variants, and smoke-tests their startup on Windows before uploading the artifacts. Publishing a `v*` version tag attaches both verified executables to the corresponding GitHub Release.
