@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
-import Markdown from 'react-markdown'
+import Markdown, { type ExtraProps } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import 'highlight.js/styles/github.css'
 
-function CodeBlock({ node, children }) {
-  const block = useRef(null)
+type PreProps = React.ComponentPropsWithoutRef<'pre'> & ExtraProps
+
+function CodeBlock({ node, children }: PreProps) {
+  const block = useRef<HTMLPreElement>(null)
   const [copyStatus, setCopyStatus] = useState('')
-  const classes = node.children[0]?.properties?.className ?? []
-  const language = classes.find(name => name.startsWith('language-'))?.slice(9) || 'Code'
+  const firstChild = node?.children[0] as { properties?: { className?: string[] } } | undefined
+  const classes = firstChild?.properties?.className ?? []
+  const language = classes.find((name: string) => name.startsWith('language-'))?.slice(9) || 'Code'
 
   useEffect(() => {
     if (!copyStatus) return
@@ -19,7 +22,7 @@ function CodeBlock({ node, children }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(block.current.textContent)
+      await navigator.clipboard.writeText(block.current?.textContent ?? '')
       setCopyStatus('Copied')
     } catch {
       setCopyStatus('Copy failed')
@@ -34,6 +37,6 @@ function CodeBlock({ node, children }) {
 
 const markdownComponents = { pre: CodeBlock }
 
-export default function ResponseMarkdown({ text }) {
+export default function ResponseMarkdown({ text }: { text: string }) {
   return <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={markdownComponents}>{text}</Markdown>
 }

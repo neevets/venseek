@@ -1,27 +1,27 @@
-import express from 'express'
-import { createClient, listModels, providerFailure, replyDeltas } from './shared/providers.js'
+import express, { type Request, type Response } from 'express'
+import { createClient, listModels, providerFailure, replyDeltas } from './shared/providers.ts'
 
 const app = express()
-const providers = {
+const providers: Record<string, string> = {
   deepseek: 'DEEPSEEK_API_KEY',
   venice: 'VENICE_API_KEY',
 }
 
 app.disable('x-powered-by')
-app.use('/api', (req, res, next) => {
+app.use('/api', (req: Request, res: Response, next) => {
   res.set('Cache-Control', 'no-store')
-  if (req.get('sec-fetch-site') === 'cross-site') return res.sendStatus(403)
+  if (req.get('sec-fetch-site') === 'cross-site') { res.sendStatus(403); return }
   next()
 })
 app.use(express.json({ limit: '1mb' }))
 
-function providerClient(req, res) {
-  const name = req.params.provider
+function providerClient(req: Request, res: Response) {
+  const name = String(req.params['provider'])
   if (!Object.hasOwn(providers, name)) {
     res.status(404).json({ error: 'Unknown provider.' })
     return
   }
-  const apiKey = req.get('x-provider-key') || process.env[providers[name]]
+  const apiKey = req.get('x-provider-key') ?? process.env[providers[name]!]
   if (!apiKey) {
     res.status(401).json({ error: 'Add an API key in Settings.' })
     return
@@ -29,7 +29,7 @@ function providerClient(req, res) {
   return createClient(name, apiKey)
 }
 
-function providerError(res, error) {
+function providerError(res: Response, error: unknown) {
   const { status, message } = providerFailure(error)
   if (res.headersSent) {
     res.end(JSON.stringify({ error: message }) + '\n')
@@ -38,21 +38,21 @@ function providerError(res, error) {
   }
 }
 
-app.get('/api/providers', (_req, res) => {
+app.get('/api/providers', (_req: Request, res: Response) => {
   res.json(Object.fromEntries(Object.entries(providers).map(([id, envKey]) => [id, Boolean(process.env[envKey])])))
 })
 
-app.get('/api/:provider/models', async (req, res) => {
+app.get('/api/:provider/models', async (req: Request, res: Response) => {
   const client = providerClient(req, res)
   if (!client) return
   try {
-    res.json(await listModels(client, req.params.provider))
+    res.json(await listModels(client, String(req.params['provider'])))
   } catch (error) {
     providerError(res, error)
   }
 })
 
-app.post('/api/:provider/chat', async (req, res) => {
+app.post('/api/:provider/chat', async (req: Request, res: Response) => {
   const client = providerClient(req, res)
   if (!client) return
   const controller = new AbortController()
@@ -68,12 +68,12 @@ app.post('/api/:provider/chat', async (req, res) => {
   }
 })
 
-app.use('/api', (_req, res) => res.sendStatus(404))
+app.use('/api', (_req: Request, res: Response) => res.sendStatus(404))
 app.use(express.static(new URL('./dist', import.meta.url).pathname))
-app.use((error, _req, res, _next) => {
+app.use((error: { status?: number }, _req: Request, res: Response, _next: express.NextFunction) => {
   res.status(error.status === 413 ? 413 : 400).json({ error: 'The request is invalid or too large.' })
 })
 
-const host = process.env.HOST || '127.0.0.1'
-const port = Number(process.env.PORT || 3000)
+const host = process.env['HOST'] ?? '127.0.0.1'
+const port = Number(process.env['PORT'] ?? 3000)
 app.listen(port, host, () => console.log(`VNC DPS · http://${host}:${port}`))

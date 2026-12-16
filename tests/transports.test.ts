@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import * as desktop from '../desktop/chat.js'
-import * as web from '../src/webChat.js'
+import * as desktop from '../desktop/chat.ts'
+import * as web from '../src/webChat.ts'
 
 const payload = {
   model: 'test-model', messages: [{ role: 'user', content: 'Review my code.' }],
@@ -10,8 +10,8 @@ const payload = {
 
 for (const provider of ['deepseek', 'venice']) {
   test('desktop lists models and streams from ' + provider, async t => {
-    const paths = []
-    t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const paths: string[] = []
+    t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, options?: RequestInit) => {
       const request = new Request(input, options)
       const url = new URL(request.url)
       assert.equal(url.host, provider === 'deepseek' ? 'api.deepseek.com' : 'api.venice.ai')
@@ -20,10 +20,10 @@ for (const provider of ['deepseek', 'venice']) {
       if (url.pathname.endsWith('/rate_limits')) return Response.json({ data: { accessPermitted: true } })
       if (url.pathname.endsWith('/models')) return Response.json({ data: [{ id: 'test-model' }] })
       assert.ok(url.pathname.endsWith('/chat/completions'))
-      const body = await request.json()
+      const body = await request.json() as { stream: boolean; messages: Array<{ role: string; content: string }> }
       assert.equal(body.stream, true)
-      assert.equal(body.messages[0].role, 'system')
-      assert.match(body.messages.at(-1).content, /module\.js/)
+      assert.equal(body.messages[0]!.role, 'system')
+      assert.match(body.messages.at(-1)!.content, /module\.js/)
       const parts = ['Hi', ' there'].map(content => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n')
       return new Response(parts.join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
     })
@@ -31,7 +31,7 @@ for (const provider of ['deepseek', 'venice']) {
     assert.deepEqual(await desktop.getModels(provider, 'test', signal), ['test-model'])
     assert.deepEqual(await Array.fromAsync(desktop.streamReply(provider, 'test', payload, signal)), ['Hi', ' there'])
     if (provider === 'venice') assert.equal(paths[0], '/api/v1/api_keys/rate_limits')
-    assert.equal(payload.messages[0].content, 'Review my code.')
+    assert.equal(payload.messages[0]!.content, 'Review my code.')
   })
 }
 

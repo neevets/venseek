@@ -1,4 +1,6 @@
-export const conversationPreview = {
+import type { Chat } from './App.tsx'
+
+export const conversationPreview: Chat = {
   id: 'preview-volume',
   title: 'Conversation preview · Volume slider',
   messages: [
@@ -18,7 +20,7 @@ export const conversationPreview = {
     {
       role: 'assistant',
       provider: 'venice',
-      content: 'I’d check three cases:\n\n- **Muted:** save `0` and reload. The slider should stay at zero.\n- **Custom volume:** save `25` and reload. It should come back at 25.\n- **First visit:** clear the saved value and reload. The slider should start at 50.',
+      content: "I’d check three cases:\n\n- **Muted:** save `0` and reload. The slider should stay at zero.\n- **Custom volume:** save `25` and reload. It should come back at 25.\n- **First visit:** clear the saved value and reload. The slider should start at 50.",
     },
   ],
 }
