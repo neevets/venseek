@@ -1,0 +1,4 @@
+# Exclude generated files from GitHub language stats
+package-lock.json linguist-generated=true
+*.tsbuildinfo linguist-generated=true
+desktop/Neutralino-LICENSE.txt linguist-documentation=true
