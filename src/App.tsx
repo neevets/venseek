@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, Wrench, X } from 'lucide-react'
 import { getConfiguredProviders, getModels, saveKey, streamReply } from '#chat-service'
+import { fetchRemoteFile } from './fetchRemote.ts'
 import ThemeToggle from './ThemeToggle.tsx'
 import './App.css'
 
@@ -47,6 +48,8 @@ function App({ initialSession }: { initialSession: Chat | null }) {
   const [inspector, setInspector] = useState(() => window.innerWidth > 1000)
   const [selectedFile, setSelectedFile] = useState<AttachedFile | null>(null)
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760)
+  const [remoteUrl, setRemoteUrl] = useState('')
+  const [fetchingRemote, setFetchingRemote] = useState(false)
   const [draggingFiles, setDraggingFiles] = useState(false)
   const dragDepth = useRef(0)
   const [draft, setDraft] = useState('')
@@ -171,6 +174,25 @@ function App({ initialSession }: { initialSession: Chat | null }) {
       setError((failure as Error).message)
     } finally {
       setReadingFiles(false)
+    }
+  }
+
+  async function fetchRemote(event: React.FormEvent) {
+    event.preventDefault()
+    if (!remoteUrl.trim() || fetchingRemote || sessionLocked) return
+    setFetchingRemote(true)
+    setError('')
+    try {
+      const file = await fetchRemoteFile(remoteUrl.trim())
+      if (files.length >= 12) throw new Error('Attach up to 12 files at a time')
+      if ([...files, file].reduce((s, f) => s + f.size, 0) > 160000) throw new Error('Combined file size exceeds 160 KB')
+      setFiles(prev => [...prev, file])
+      setSelectedFile(file)
+      setRemoteUrl('')
+    } catch (failure) {
+      setError((failure as Error).message)
+    } finally {
+      setFetchingRemote(false)
     }
   }
 
@@ -305,6 +327,21 @@ function App({ initialSession }: { initialSession: Chat | null }) {
       {inspector && <button className="panel-backdrop context-backdrop" aria-label="Dismiss context files" onClick={() => setInspector(false)} />}
       {inspector && <aside id="context-panel" className="inspector" data-has-files={files.length > 0} aria-label="Context files">
         <div className="inspector-header"><h2>Code files</h2><button className="icon-button" aria-label="Close context panel" onClick={() => setInspector(false)}><X size={15} /></button></div>
+        <form className="remote-fetch" onSubmit={fetchRemote}>
+          <input
+            className="remote-url-input"
+            type="url"
+            placeholder="GitHub, Codeberg or Radicle file URL"
+            value={remoteUrl}
+            onChange={e => setRemoteUrl(e.target.value)}
+            disabled={sessionLocked || fetchingRemote}
+            aria-label="Remote file URL"
+          />
+          <button type="submit" disabled={!remoteUrl.trim() || sessionLocked || fetchingRemote}>
+            {fetchingRemote ? '…' : 'Fetch'}
+          </button>
+        </form>
+        <hr className="inspector-divider" />
         <button className={'drop-zone' + (draggingFiles ? ' drag-active' : '')} disabled={sessionLocked} aria-label="Add code files"
           onClick={() => fileRef.current?.click()}
           onDragEnter={event => {

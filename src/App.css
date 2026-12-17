@@ -253,6 +253,29 @@ main, .content { flex: 1; }
 .error { color: var(--danger); font-size: 12px; }
 .inspector { flex: 0 0 clamp(190px, 16vw, 244px); background: var(--inspector); border-left: 1px solid var(--line); }
 .inspector-header { padding: 0 13px 0 18px; gap: 8px; justify-content: space-between; }
+.remote-fetch { display: flex; gap: 6px; padding: 10px 12px 0; }
+.remote-url-input {
+  flex: 1; min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--ink);
+}
+.remote-url-input::placeholder { color: var(--muted); }
+.remote-url-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.remote-fetch button {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 580;
+  white-space: nowrap;
+}
+.remote-fetch button:hover:not(:disabled) { border-color: var(--muted); }
+.inspector-divider { margin: 10px 12px 0; border: none; border-top: 1px solid var(--line); }
 .drop-zone { display: flex; align-items: center; flex-direction: column; gap: 6px; margin: 12px; padding: 18px 10px; border: 1px dashed var(--border-strong); border-radius: 8px; background: transparent; font-size: 12px; font-weight: 570; }
 .drop-zone svg { color: var(--muted); margin-bottom: 2px; }
 .drop-zone small { color: var(--muted); font-size: 11px; font-weight: 400; }
