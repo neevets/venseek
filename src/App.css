@@ -65,6 +65,7 @@
   white-space: nowrap;
 }
 main, .content { flex: 1; }
+main { background: var(--surface); }
 .top { gap: 8px; padding: 0 15px; border-bottom: 1px solid var(--line); }
 .icon-button, .suggestions button, .code-toolbar button {
   display: inline-flex;

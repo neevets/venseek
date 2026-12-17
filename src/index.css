@@ -25,12 +25,12 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #000;
-  --surface: #111;
-  --panel: #0a0a0a;
-  --inspector: #060606;
-  --line: #343434;
-  --border-strong: #4a4a4a;
-  --active: #202020;
+  --surface: #161616;
+  --panel: #000;
+  --inspector: #000;
+  --line: #2a2a2a;
+  --border-strong: #444;
+  --active: #252525;
   --ink: #ededed;
   --muted: #ababab;
   --accent: #f4f4f4;
