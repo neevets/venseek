@@ -14,17 +14,25 @@ export async function saveKey(provider: string, key: string): Promise<void> {
 }
 
 export async function getConfiguredProviders(): Promise<ProviderMap> {
-  const store = await getStore()
-  return {
-    deepseek: Boolean(await store.get<string>('deepseek')),
-    venice: Boolean(await store.get<string>('venice')),
+  try {
+    const store = await getStore()
+    return {
+      deepseek: Boolean(await store.get<string>('deepseek')),
+      venice: Boolean(await store.get<string>('venice')),
+    }
+  } catch {
+    return { deepseek: false, venice: false }
   }
 }
 
 async function resolveKey(provider: string, key: string): Promise<string> {
   if (key) return key
-  const store = await getStore()
-  return (await store.get<string>(provider)) ?? ''
+  try {
+    const store = await getStore()
+    return (await store.get<string>(provider)) ?? ''
+  } catch {
+    return ''
+  }
 }
 
 export async function getModels(provider: string, key: string, signal: AbortSignal): Promise<string[]> {
