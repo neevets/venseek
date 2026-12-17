@@ -4,7 +4,7 @@
   font-synthesis: none;
   --canvas: #fff;
   --surface: #fff;
-  --inspector: #fcfcfc;
+  --inspector: #fff;
   --border-strong: #cecece;
   --inverse-ink: #fff;
   --deepseek: #245ada;
@@ -14,8 +14,8 @@
   --ink: #222;
   --muted: #606060;
   --line: #e3e3e3;
-  --panel: #f7f7f7;
-  --bubble: #efefef;
+  --panel: #fff;
+  --bubble: #e8e8e8;
   --active: #ededed;
   --accent: #000;
   accent-color: var(--accent);

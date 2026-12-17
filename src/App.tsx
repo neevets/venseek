@@ -25,10 +25,10 @@ const connectionLabels: Record<string, string> = {
   error: 'Connection issue',
 }
 const suggestions = [
-  { icon: Wrench, title: 'Improve code', prompt: 'Improve this code for readability, performance, and best practices — explain each change' },
-  { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue — the expected behavior is: ' },
-  { icon: GitPullRequest, title: 'Review changes', prompt: 'Review these changes for bugs, regressions, and edge cases' },
-  { icon: CodeXml, title: 'Explain code', prompt: 'Explain how the attached code works and highlight its key parts' },
+  { icon: Wrench, title: 'Improve code' },
+  { icon: Bug, title: 'Debug an issue' },
+  { icon: GitPullRequest, title: 'Review changes' },
+  { icon: CodeXml, title: 'Explain code' },
 ]
 
 function App({ initialSession }: { initialSession: Chat | null }) {
@@ -293,8 +293,8 @@ function App({ initialSession }: { initialSession: Chat | null }) {
             {error && <p className="error" role="alert">{error}</p>}
             {files.length > 0 && <p className="file-notice">Attached files will be sent to {providers[provider]}.</p>}
             {messages.length === 0 && <div className="suggestions" aria-label="Suggested tasks">
-              {suggestions.map(({ icon: Icon, title, prompt }) => <button key={title} onClick={() => {
-                setDraft(prompt)
+              {suggestions.map(({ icon: Icon, title }) => <button key={title} onClick={() => {
+                setDraft(title)
                 inputRef.current?.focus()
               }}><Icon size={15} />{title}</button>)}
             </div>}
