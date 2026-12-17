@@ -246,7 +246,7 @@ main, .content { flex: 1; }
 .provider-switch label:has(input:disabled) { cursor: default; opacity: .6; }
 .provider-mark { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
 .provider-switch input:checked + .provider-mark { background: currentColor; }
-.provider-switch [data-provider="venice"] input:checked + .provider-mark { background: #000; border-color: var(--venice-outline); }
+.provider-switch [data-provider="venice"] input:checked + .provider-mark { background: var(--accent); border-color: var(--accent); }
 .send { display: grid; place-items: center; margin-left: auto; width: 32px; height: 32px; flex: none; border: 0; border-radius: 8px; background: var(--accent); color: var(--inverse-ink); }
 .send:disabled { background: var(--active); color: var(--muted); opacity: 1; }
 .file-notice, .error { margin: 6px 2px 0; }

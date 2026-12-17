@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUp, Bug, Check, ChevronDown, CodeXml, FileCode2, FolderInput, GitPullRequest, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, Wrench, X } from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, FileCode2, FolderInput, MessageSquare, PanelLeft, PanelRight, Paperclip, Plus, Search, Square, X } from 'lucide-react'
 import { getConfiguredProviders, getModels, saveKey, streamReply } from '#chat-service'
 import ThemeToggle from './ThemeToggle.tsx'
 import './App.css'
@@ -16,7 +16,7 @@ export interface Chat { id: string; title: string; messages: Message[] }
 interface Catalog { provider: string; key: string | undefined; refresh: number; models: string[]; status: string; detail?: string }
 
 const empty: Message[] = []
-const providers: Record<string, string> = { deepseek: 'DeepSeek', venice: 'Venice AI' }
+const providers: Record<string, string> = { deepseek: 'DeepSeek', venice: 'Venice' }
 const connectionLabels: Record<string, string> = {
   idle: 'Connect provider',
   loading: 'Checking…',
@@ -24,13 +24,6 @@ const connectionLabels: Record<string, string> = {
   empty: 'No models',
   error: 'Connection issue',
 }
-const suggestions = [
-  { icon: Wrench, title: 'Improve code' },
-  { icon: Bug, title: 'Debug an issue' },
-  { icon: GitPullRequest, title: 'Review changes' },
-  { icon: CodeXml, title: 'Explain code' },
-]
-
 function App({ initialSession }: { initialSession: Chat | null }) {
   const [chats, setChats] = useState<Chat[]>(() => initialSession ? [initialSession] : [])
   const [active, setActive] = useState<string | null>(initialSession?.id ?? null)
@@ -292,12 +285,6 @@ function App({ initialSession }: { initialSession: Chat | null }) {
             </form>
             {error && <p className="error" role="alert">{error}</p>}
             {files.length > 0 && <p className="file-notice">Attached files will be sent to {providers[provider]}.</p>}
-            {messages.length === 0 && <div className="suggestions" aria-label="Suggested tasks">
-              {suggestions.map(({ icon: Icon, title }) => <button key={title} onClick={() => {
-                setDraft(title)
-                inputRef.current?.focus()
-              }}><Icon size={15} />{title}</button>)}
-            </div>}
           </div>
         </div>
       </main>
