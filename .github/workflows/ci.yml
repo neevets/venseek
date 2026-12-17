@@ -77,9 +77,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Venseek ${{ github.ref_name }} ${{ matrix.os-label }}'
+          releaseName: 'Venseek ${{ github.ref_name }}'
           releaseBody: |
-            ## Venseek ${{ github.ref_name }} ${{ matrix.os-label }}
+            ## Venseek ${{ github.ref_name }}
 
             | OS | Formato |
             |----|---------|
