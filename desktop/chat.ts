@@ -1,38 +1,34 @@
+import { load } from '@tauri-apps/plugin-store'
 import { createClient, listModels, providerFailure, replyDeltas, type ChatPayload } from '../shared/providers.ts'
 
 type ProviderMap = { deepseek: boolean; venice: boolean }
 
-// Neutralino storage API (available as a global in the renderer)
-declare const Neutralino: {
-  storage: {
-    setData(key: string, value: string): Promise<void>
-    getData(key: string): Promise<string>
-  }
-}
-
-const STORAGE_KEY = 'vnc-dps-api-keys'
-
-async function loadKeys(): Promise<Record<string, string>> {
-  try {
-    return JSON.parse(await Neutralino.storage.getData(STORAGE_KEY)) as Record<string, string>
-  } catch {
-    return {}
-  }
+async function getStore() {
+  return load('venseek-keys.json', { autoSave: false })
 }
 
 export async function saveKey(provider: string, key: string): Promise<void> {
-  const keys = await loadKeys()
-  keys[provider] = key
-  await Neutralino.storage.setData(STORAGE_KEY, JSON.stringify(keys))
+  const store = await getStore()
+  await store.set(provider, key)
+  await store.save()
 }
 
 export async function getConfiguredProviders(): Promise<ProviderMap> {
-  const keys = await loadKeys()
-  return { deepseek: Boolean(keys['deepseek']), venice: Boolean(keys['venice']) }
+  const store = await getStore()
+  return {
+    deepseek: Boolean(await store.get<string>('deepseek')),
+    venice: Boolean(await store.get<string>('venice')),
+  }
+}
+
+async function resolveKey(provider: string, key: string): Promise<string> {
+  if (key) return key
+  const store = await getStore()
+  return (await store.get<string>(provider)) ?? ''
 }
 
 export async function getModels(provider: string, key: string, signal: AbortSignal): Promise<string[]> {
-  const resolved = key || (await loadKeys())[provider] || ''
+  const resolved = await resolveKey(provider, key)
   try {
     return await listModels(createClient(provider, resolved, true), provider, signal)
   } catch (error) {
@@ -42,7 +38,7 @@ export async function getModels(provider: string, key: string, signal: AbortSign
 }
 
 export async function* streamReply(provider: string, key: string, payload: ChatPayload, signal: AbortSignal): AsyncGenerator<string> {
-  const resolved = key || (await loadKeys())[provider] || ''
+  const resolved = await resolveKey(provider, key)
   try {
     yield* replyDeltas(createClient(provider, resolved, true), payload, signal)
   } catch (error) {
