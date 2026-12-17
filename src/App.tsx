@@ -228,7 +228,7 @@ function App({ initialSession }: { initialSession: Chat | null }) {
           {visibleChats.map(chat => <button key={chat.id} title={chat.title} disabled={sessionLocked} aria-current={chat.id === active ? 'page' : undefined} onClick={() => navigate(chat.id)}>
             <MessageSquare size={14} /><span>{chat.title}</span>
           </button>)}
-          {!visibleChats.length && <p>{query.trim() ? 'No matching sessions.' : 'No sessions yet.'}</p>}
+          {!visibleChats.length && <p>{query.trim() ? 'No matching sessions' : 'No sessions yet'}</p>}
         </nav>
       </aside>}
       <main>
@@ -252,7 +252,7 @@ function App({ initialSession }: { initialSession: Chat | null }) {
         </header>
         <div className={messages.length ? 'content' : 'content starting'}>
           {messages.length === 0 ? <section className="welcome">
-            <h2>What code should we improve</h2>
+            <p className="app-wordmark">Venseek</p>
           </section> : <section className="conversation" aria-label="Conversation">
             {messages.map((message, index) => <article className={'message ' + message.role} key={index}>
               <div className="message-label">{message.role === 'user' ? 'You' : providers[message.provider as string]}{message.role === 'assistant' && message.model && <small>{message.model}</small>}</div>
@@ -284,7 +284,7 @@ function App({ initialSession }: { initialSession: Chat | null }) {
               </div>
             </form>
             {error && <p className="error" role="alert">{error}</p>}
-            {files.length > 0 && <p className="file-notice">Attached files will be sent to {providers[provider]}.</p>}
+            {files.length > 0 && <p className="file-notice">Attached files will be sent to {providers[provider]}</p>}
           </div>
         </div>
       </main>

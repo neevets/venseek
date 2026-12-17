@@ -107,16 +107,13 @@ main, .content { flex: 1; }
 .content { position: relative; }
 .content.starting { justify-content: safe center; overflow-y: auto; padding-block: 20px clamp(20px, 14vh, 140px); }
 .welcome, .composer-wrap { width: min(100%, calc(var(--reading-width) + 2 * var(--gutter))); margin-inline: auto; padding-inline: var(--gutter); }
-.welcome h2 {
-  margin: 0 0 8px;
-  font-size: clamp(25px, 2.4vw, 34px);
-  font-weight: 570;
-  line-height: 1.18;
+.app-wordmark {
+  margin: 0;
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 620;
   letter-spacing: -.05em;
-  text-wrap: balance;
+  line-height: 1;
 }
-.suggestions { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
-.suggestions button { padding: 6px 4px; font-size: 12px; }
 .conversation {
   flex: 1;
   min-height: 0;
@@ -246,7 +243,8 @@ main, .content { flex: 1; }
 .provider-switch label:has(input:disabled) { cursor: default; opacity: .6; }
 .provider-mark { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
 .provider-switch input:checked + .provider-mark { background: currentColor; }
-.provider-switch [data-provider="venice"] input:checked + .provider-mark { background: var(--accent); border-color: var(--accent); }
+.provider-switch [data-provider="venice"] .provider-mark { border-color: var(--accent); }
+.provider-switch [data-provider="venice"] input:checked + .provider-mark { background: var(--accent); }
 .send { display: grid; place-items: center; margin-left: auto; width: 32px; height: 32px; flex: none; border: 0; border-radius: 8px; background: var(--accent); color: var(--inverse-ink); }
 .send:disabled { background: var(--active); color: var(--muted); opacity: 1; }
 .file-notice, .error { margin: 6px 2px 0; }
