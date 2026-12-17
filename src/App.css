@@ -115,7 +115,6 @@ main, .content { flex: 1; }
   letter-spacing: -.05em;
   text-wrap: balance;
 }
-.welcome-hint { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
 .suggestions { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
 .suggestions button { padding: 6px 4px; font-size: 12px; }
 .conversation {

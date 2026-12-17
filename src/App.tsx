@@ -25,10 +25,10 @@ const connectionLabels: Record<string, string> = {
   error: 'Connection issue',
 }
 const suggestions = [
-  { icon: Wrench, title: 'Improve code', prompt: 'Improve this code for readability, performance, and best practices. Explain each change.' },
-  { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue. The expected behavior is: ' },
-  { icon: GitPullRequest, title: 'Review changes', prompt: 'Review these changes for bugs, regressions, and edge cases.' },
-  { icon: CodeXml, title: 'Explain code', prompt: 'Explain how the attached code works and highlight its key parts.' },
+  { icon: Wrench, title: 'Improve code', prompt: 'Improve this code for readability, performance, and best practices — explain each change' },
+  { icon: Bug, title: 'Debug an issue', prompt: 'Help me diagnose this issue — the expected behavior is: ' },
+  { icon: GitPullRequest, title: 'Review changes', prompt: 'Review these changes for bugs, regressions, and edge cases' },
+  { icon: CodeXml, title: 'Explain code', prompt: 'Explain how the attached code works and highlight its key parts' },
 ]
 
 function App({ initialSession }: { initialSession: Chat | null }) {
@@ -259,8 +259,7 @@ function App({ initialSession }: { initialSession: Chat | null }) {
         </header>
         <div className={messages.length ? 'content' : 'content starting'}>
           {messages.length === 0 ? <section className="welcome">
-            <h2>What code should we improve?</h2>
-            <p className="welcome-hint">Attach a file from the panel on the right, or paste code directly in the chat.</p>
+            <h2>What code should we improve</h2>
           </section> : <section className="conversation" aria-label="Conversation">
             {messages.map((message, index) => <article className={'message ' + message.role} key={index}>
               <div className="message-label">{message.role === 'user' ? 'You' : providers[message.provider as string]}{message.role === 'assistant' && message.model && <small>{message.model}</small>}</div>
@@ -272,7 +271,7 @@ function App({ initialSession }: { initialSession: Chat | null }) {
           <div className="composer-wrap">
             <form className="composer" onSubmit={send}>
               {files.length > 0 && <div className="attachments">{files.map((file, i) => <button type="button" disabled={sessionLocked} key={i} onClick={() => setFiles(current => current.filter((_, n) => n !== i))} aria-label={'Remove ' + file.name}><FileCode2 size={14} />{file.name}<X size={12} /></button>)}</div>}
-              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) void send(event) }} placeholder="Paste code or describe an improvement task…" title="Enter to send · Shift + Enter for a new line" aria-label="Message" rows={2} maxLength={30000} />
+              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) void send(event) }} placeholder="Paste code or describe an improvement task" title="Enter to send · Shift + Enter for a new line" aria-label="Message" rows={2} maxLength={30000} />
               <div className="composer-tools">
                 <input ref={fileRef} type="file" multiple hidden onChange={event => {
                   const picked = Array.from(event.target.files ?? [])
