@@ -40,7 +40,9 @@ jobs:
       matrix:
         include:
           - platform: ubuntu-22.04
+            os-label: Linux x64
           - platform: windows-latest
+            os-label: Windows x64
     runs-on: ${{ matrix.platform }}
 
     steps:
@@ -75,8 +77,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Venseek ${{ github.ref_name }}'
-          releaseBody: 'Download the installer for your platform below.'
+          releaseName: 'Venseek ${{ github.ref_name }} · ${{ matrix.os-label }}'
+          releaseBody: |
+            ## Venseek ${{ github.ref_name }} — ${{ matrix.os-label }}
+
+            | OS | Formato |
+            |----|---------|
+            | Windows x64 | `.exe` installer · `.msi` |
+            | Linux x64 | `.deb` · `.AppImage` |
           releaseDraft: true
           prerelease: false
           tauriScript: npm run tauri
