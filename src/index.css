@@ -15,6 +15,7 @@
   --muted: #606060;
   --line: #e3e3e3;
   --panel: #f7f7f7;
+  --bubble: #efefef;
   --active: #ededed;
   --accent: #000;
   accent-color: var(--accent);
@@ -27,6 +28,7 @@
   --canvas: #000;
   --surface: #161616;
   --panel: #000;
+  --bubble: #1e1e1e;
   --inspector: #000;
   --line: #2a2a2a;
   --border-strong: #444;
